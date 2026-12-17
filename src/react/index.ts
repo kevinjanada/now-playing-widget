@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { createElement, useEffect, useRef, useState, version, type CSSProperties, type ReactElement } from 'react';
 import { watchNowPlaying } from '../core/watch';
 import type { Track, WatchOptions } from '../core/types';
 import type { IdleMode, MobileVariant, Position, Variant } from '../element/config';
@@ -84,5 +84,8 @@ export function NowPlaying(props: NowPlayingProps): ReactElement {
     const value = props[prop as keyof typeof ATTRS];
     if (value !== undefined && value !== null) attrs[attr] = String(value);
   }
-  return createElement('now-playing', { ref, className: props.className, style: props.style, ...attrs });
+  // React 18 passes unknown props to custom elements as attributes verbatim (`classname`), so it needs `class`.
+  const classProp = Number(version.split('.')[0]) >= 19 ? 'className' : 'class';
+  if (props.className !== undefined) attrs[classProp] = props.className;
+  return createElement('now-playing', { ref, style: props.style, ...attrs });
 }

@@ -44,6 +44,17 @@ describe('useNowPlaying', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it('error clears when a later request succeeds with the same track', async () => {
+    const { result } = renderHook(() => useNowPlaying({ username: 'rj', apiKey: 'K' }));
+    await tick();
+    fetchMock.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')));
+    await tick(30_000);
+    expect(result.current.error).not.toBeNull();
+    await tick(60_000);
+    expect(result.current.error).toBeNull();
+    expect(result.current.track?.title).toBe('Midnight City');
+  });
+
   it('unmount stops polling', async () => {
     const { unmount } = renderHook(() => useNowPlaying({ username: 'rj', apiKey: 'K' }));
     await tick();
@@ -83,6 +94,11 @@ describe('<NowPlaying>', () => {
     expect(el.getAttribute('breakpoint')).toBe('600');
     expect(el.hasAttribute('endpoint')).toBe(false);
     expect(el.outerHTML).not.toContain('undefined');
+  });
+
+  it('className becomes the class attribute', () => {
+    const { container } = render(<NowPlaying username="rj" apiKey="K" className="np-footer" />);
+    expect(container.querySelector('now-playing')!.getAttribute('class')).toBe('np-footer');
   });
 
   it('registers the element after mount', async () => {

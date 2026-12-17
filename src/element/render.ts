@@ -61,8 +61,8 @@ export function renderTrigger(kind: TriggerKind, track: Track, now: Date, mode: 
   }
   const url = safeUrl(track.url);
   return url
-    ? `<a part="container" class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${label} (opens Last.fm)`)}">${body}</a>`
-    : `<div part="container" class="${cls}" role="group" aria-label="${esc(label)}">${body}</div>`;
+    ? `<a part="container" class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="trigger" aria-label="${esc(`${label} (opens Last.fm)`)}">${body}</a>`
+    : `<div part="container" class="${cls}" role="group" data-focus="trigger" tabindex="0" aria-label="${esc(label)}">${body}</div>`;
 }
 
 /** The mobile bottom sheet: backdrop plus dialog. */

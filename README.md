@@ -262,7 +262,7 @@ React props use camelCase: `username`, `apiKey`, `endpoint`, `variant`, `mobileV
 | `change` | `Track \| null` | The track or its now-playing state changed (including the first result). `null` means the user has no scrobbles. |
 | `error` | `NowPlayingError` (or `Error`) | A request failed or the configuration is invalid. The widget keeps showing the last known track. |
 
-Both events bubble and cross the shadow DOM boundary. The element's `track` property holds the last received `Track | null`.
+`change` bubbles; `error` is fired on the element only (it doesn't bubble, so it never reaches `window.onerror` or error trackers like Sentry). Listen on the element itself. The element's `track` property holds the last received `Track | null`. After a failed request, the next successful one fires `change` again even if the track is the same, so you can clear an error message you're showing.
 
 ### Core API
 

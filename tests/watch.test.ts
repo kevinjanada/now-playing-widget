@@ -77,6 +77,17 @@ describe('watchNowPlaying', () => {
     expect((onUpdate.mock.calls[1][0] as Track).nowPlaying).toBe(false);
   });
 
+  it('delivers the track again on recovery after an error, even if unchanged', async () => {
+    const { onUpdate } = watch();
+    await flush();
+    fetchMock.mockImplementationOnce(fail);
+    await vi.advanceTimersByTimeAsync(30_000); // fails
+    await vi.advanceTimersByTimeAsync(60_000); // backoff → succeeds, same track
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(30_000); // same again → no call
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+  });
+
   it('delivers initial null for empty history', async () => {
     body = empty;
     const { onUpdate } = watch();

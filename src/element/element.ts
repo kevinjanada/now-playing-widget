@@ -30,6 +30,7 @@ export function createNowPlayingClass(): CustomElementConstructor {
     private _announced = '';
     private _sheetOpen = false;
     private _animate = false;
+    private _html = '';
     private _swipeY: number | undefined;
     private readonly _badArt = new Set<string>();
 
@@ -82,7 +83,8 @@ export function createNowPlayingClass(): CustomElementConstructor {
       this._stop = watchNowPlaying(
         { username, apiKey, endpoint, interval },
         (track) => this.onTrack(track),
-        (err) => this.dispatchEvent(new CustomEvent('error', { detail: err, bubbles: true, composed: true })),
+        // Not bubbling: a bubbling `error` would reach window.onerror and global error trackers.
+        (err) => this.dispatchEvent(new CustomEvent('error', { detail: err })),
       );
     }
 
@@ -201,7 +203,7 @@ export function createNowPlayingClass(): CustomElementConstructor {
       const track = visible?.artUrl && this._badArt.has(visible.artUrl) ? { ...visible, artUrl: undefined } : visible;
       if (!track) {
         this._sheetOpen = false;
-        this._root.innerHTML = '';
+        this.setHtml('');
         return;
       }
       const { variant, mobileVariant, position } = this._config;
@@ -214,8 +216,16 @@ export function createNowPlayingClass(): CustomElementConstructor {
       if (this._sheetOpen) {
         trigger = trigger.replace('class="trigger', 'class="trigger hidden-by-sheet').replace('aria-expanded="false"', 'aria-expanded="true"');
       }
-      this._root.innerHTML = `<div class="root pos-${pos} mode-${this._mode}">${trigger}</div>${this._sheetOpen ? renderSheet(track, now, this._animate) : ''}`;
-      if (focused) this.focusKey(focused);
+      const html = `<div class="root pos-${pos} mode-${this._mode}">${trigger}</div>${this._sheetOpen ? renderSheet(track, now, this._animate) : ''}`;
+      if (this.setHtml(html) && focused) this.focusKey(focused);
+    }
+
+    /** Replaces the rendered markup only if it changed. Returns whether it did. */
+    private setHtml(html: string): boolean {
+      if (html === this._html) return false;
+      this._html = html;
+      this._root.innerHTML = html;
+      return true;
     }
   };
 }

@@ -93,14 +93,15 @@ describe('<now-playing> desktop', () => {
 
   it('config error: no fetch, nothing rendered, one error event kind config', async () => {
     const onError = vi.fn();
-    document.addEventListener('error', onError);
-    const el = mount({ 'api-key': '' });
+    const el = document.createElement('now-playing');
+    el.setAttribute('username', 'rj');
+    el.addEventListener('error', onError);
+    document.body.append(el);
     await vi.advanceTimersByTimeAsync(120_000);
     expect(fetchMock).not.toHaveBeenCalled();
     expect($(el, '[part~=container]')).toBeNull();
     expect(onError).toHaveBeenCalledTimes(1);
     expect((onError.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ kind: 'config' });
-    document.removeEventListener('error', onError);
   });
 
   it('position classes', async () => {
@@ -163,6 +164,38 @@ describe('<now-playing> desktop', () => {
     el.setAttribute('variant', 'pill');
     expect($(el, '[part~=art] img')).toBeNull();
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('keyboard focus on the desktop widget survives re-renders', async () => {
+    body = idle;
+    const el = mount({ interval: '600000' });
+    await flush();
+    ($(el, '[part~=container]') as HTMLElement).focus();
+    await vi.advanceTimersByTimeAsync(60_000); // idle tick re-render ("59m ago" → "1h ago")
+    expect(el.shadowRoot!.activeElement).toBe($(el, '[part~=container]'));
+  });
+
+  it('does not touch the DOM when nothing visible changed', async () => {
+    vi.setSystemTime(PLAYED_AT + 2 * 3_600_000);
+    body = idle;
+    const el = mount({ interval: '600000' });
+    await flush();
+    const img = $(el, '[part~=art] img');
+    await vi.advanceTimersByTimeAsync(60_000); // still "2h ago"
+    expect($(el, '[part~=art] img')).toBe(img);
+  });
+
+  it('error event does not bubble to window (keeps global error trackers quiet)', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const onWindowError = vi.fn();
+    const onElementError = vi.fn();
+    window.addEventListener('error', onWindowError);
+    const el = mount();
+    el.addEventListener('error', onElementError);
+    await flush();
+    window.removeEventListener('error', onWindowError);
+    expect(onElementError).toHaveBeenCalled();
+    expect(onWindowError).not.toHaveBeenCalled();
   });
 
   it('live region announces new now-playing track once', async () => {

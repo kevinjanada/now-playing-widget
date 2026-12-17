@@ -85,9 +85,11 @@ class Poller {
     try {
       const track = await getNowPlaying({ ...this.opts, signal: ctrl.signal });
       if (this.disposed) return;
+      const recovered = this.failures > 0;
       this.failures = 0;
       const key = changeKey(track);
-      if (!this.result || this.result.key !== key) {
+      // A recovery counts as a change, so subscribers can clear an error they are showing.
+      if (!this.result || this.result.key !== key || recovered) {
         this.result = { track, key };
         for (const s of [...this.subs]) s.onUpdate(track);
       }
