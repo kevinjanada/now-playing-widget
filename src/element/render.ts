@@ -47,7 +47,7 @@ function inner(kind: TriggerKind, t: Track, now: Date): string {
         ? `${EQ}<span class="text">Listening to ${titleHtml(t)} — ${artistHtml(t)}</span>`
         : `<span class="text"><span part="status" class="status">Last played</span> ${titleHtml(t)} — ${artistHtml(t)}${a ? ` · ${a}` : ''}</span>`;
     case 'bar':
-      return `${artHtml(t)}${playing ? EQ : ''}<span class="text">${titleHtml(t)} — ${artistHtml(t)}</span><span part="status" class="status">${playing ? 'Live' : esc(a)}</span>`;
+      return `${artHtml(t)}${playing ? EQ : ''}<span class="text">${titleHtml(t)} — ${artistHtml(t)}</span> <span part="status" class="status">${playing ? 'Live' : esc(a)}</span>`;
   }
 }
 
@@ -63,4 +63,21 @@ export function renderTrigger(kind: TriggerKind, track: Track, now: Date, mode: 
   return url
     ? `<a part="container" class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${label} (opens Last.fm)`)}">${body}</a>`
     : `<div part="container" class="${cls}" role="group" aria-label="${esc(label)}">${body}</div>`;
+}
+
+/** The mobile bottom sheet: backdrop plus dialog. */
+export function renderSheet(track: Track, now: Date, animate = false): string {
+  const url = safeUrl(track.url);
+  const anim = animate ? ' anim' : '';
+  return (
+    `<div part="backdrop" class="backdrop${anim}" data-action="close"></div>` +
+    `<div part="sheet" class="sheet${anim} ${track.nowPlaying ? 'playing' : 'idle'}" role="dialog" aria-modal="true" aria-label="Now playing">` +
+    '<div class="grab" aria-hidden="true"></div>' +
+    `<span part="status" class="status">${track.nowPlaying ? EQ : ''}${esc(statusLabel(track, now))}</span>` +
+    artHtml(track) +
+    `<span class="names">${titleHtml(track)}${metaHtml(track)}</span>` +
+    (url ? `<a class="via" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="via">via Last.fm</a>` : '') +
+    '<button part="close" type="button" class="close" data-action="close" data-focus="close">Close</button>' +
+    '</div>'
+  );
 }

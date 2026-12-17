@@ -30,5 +30,26 @@ export const STYLES = `
 .v-line{padding:8px 12px;gap:8px;border-radius:var(--_r);font-size:12px;letter-spacing:.06em;text-transform:uppercase;max-width:420px}
 .v-line .title{font-weight:700;color:var(--_fg)}
 .v-line .status,.v-line .artist{color:inherit}
-@media (prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.6)}*{transition:none!important}}
+.trigger{transition:opacity .2s,transform .2s}
+.mode-mobile .v-pill,.mode-mobile .v-line{max-width:calc(100vw - 2*var(--_in))}
+.pos-viewport-bottom{left:0;right:0;bottom:0;max-width:none}
+.v-bar{width:100%;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-width:var(--_bw) 0 0;border-radius:var(--_r) var(--_r) 0 0}
+.v-bar .art{width:28px;height:28px}
+.v-bar .text{flex:1}
+.v-bar .status,.sheet .status{flex:none;display:flex;gap:8px;align-items:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.hidden-by-sheet{opacity:0;transform:scale(.9);pointer-events:none}
+.backdrop{position:fixed;inset:0;z-index:var(--_z);background:rgba(0,0,0,.4)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:var(--_z);display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow:auto;padding:8px 20px calc(24px + env(safe-area-inset-bottom));background:var(--_bg);color:var(--_fg);font-family:var(--_f);border-top:var(--_bw) solid var(--_bd);border-radius:var(--_r) var(--_r) 0 0;box-shadow:var(--_sh);touch-action:none}
+.grab{width:36px;height:4px;margin:0 auto 4px;border-radius:2px;background:var(--_mu);opacity:.5}
+.sheet .art{height:min(40vh,320px);aspect-ratio:1;align-self:center;font-size:56px}
+.names{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sheet .title{font-size:24px;white-space:normal}
+.sheet .meta{white-space:normal}
+.via{color:var(--_mu);font-size:12px}
+.close{align-self:center;padding:8px 20px;font:inherit;font-size:14px;color:var(--_fg);background:var(--_bg2);border:var(--_bw) solid var(--_bd);border-radius:999px;cursor:pointer}
+.sheet.anim{animation:np-up .3s cubic-bezier(.2,.8,.2,1)}
+.backdrop.anim{animation:np-fade .3s}
+@keyframes np-up{from{transform:translateY(100%)}}
+@keyframes np-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.6)}.anim{animation:none!important}*{transition:none!important}}
 `;

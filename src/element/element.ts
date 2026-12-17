@@ -1,11 +1,12 @@
 import { watchNowPlaying } from '../core/watch';
 import type { Track } from '../core/types';
 import { OBSERVED_ATTRIBUTES, readConfig, type ElementConfig } from './config';
-import { renderTrigger, type Mode } from './render';
+import { renderSheet, renderTrigger, type Mode } from './render';
 import { STYLES } from './styles';
 
 const WATCH_ATTRS = new Set(['username', 'api-key', 'endpoint', 'interval']);
 const TICK_MS = 60_000;
+const SWIPE_CLOSE_PX = 80;
 
 /** Public surface of a `<now-playing>` element. */
 export interface NowPlayingElement extends HTMLElement {
@@ -27,6 +28,9 @@ export function createNowPlayingClass(): CustomElementConstructor {
     private _root!: HTMLElement;
     private _live!: HTMLElement;
     private _announced = '';
+    private _sheetOpen = false;
+    private _animate = false;
+    private _swipeY: number | undefined;
 
     get track(): Track | null {
       return this._track;
@@ -38,6 +42,10 @@ export function createNowPlayingClass(): CustomElementConstructor {
         shadow.innerHTML = `<style>${STYLES}</style><div class="sr" aria-live="polite"></div><div class="host"></div>`;
         this._live = shadow.querySelector('.sr')!;
         this._root = shadow.querySelector('.host')!;
+        shadow.addEventListener('click', this.onClick);
+        shadow.addEventListener('keydown', this.onKeydown as EventListener);
+        shadow.addEventListener('pointerdown', this.onPointerDown as EventListener);
+        shadow.addEventListener('pointerup', this.onPointerUp as EventListener);
       }
       this._config = readConfig(this);
       this.startWatch();
@@ -96,7 +104,64 @@ export function createNowPlayingClass(): CustomElementConstructor {
 
     private readonly onMedia = (): void => {
       this._mode = this._mql?.matches ? 'mobile' : 'desktop';
+      if (this._mode === 'desktop') this._sheetOpen = false;
       this.render();
+    };
+
+    private openSheet(): void {
+      this._sheetOpen = true;
+      this._animate = true;
+      this.render();
+      this._animate = false;
+      this.focusKey('close');
+    }
+
+    private closeSheet(): void {
+      if (!this._sheetOpen) return;
+      this._sheetOpen = false;
+      this.render();
+      this.focusKey('trigger');
+    }
+
+    private focusKey(key: string): void {
+      this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="${key}"]`)?.focus();
+    }
+
+    private readonly onClick = (e: Event): void => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-action="close"]')) this.closeSheet();
+      else if (this._mode === 'mobile' && target?.closest('button[part~="container"]')) this.openSheet();
+    };
+
+    private readonly onKeydown = (e: KeyboardEvent): void => {
+      if (!this._sheetOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeSheet();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('.sheet a[href], .sheet button') ?? [])];
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const current = this.shadowRoot?.activeElement;
+      if (e.shiftKey && (current === first || !focusables.includes(current as HTMLElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (current === last || !focusables.includes(current as HTMLElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    private readonly onPointerDown = (e: PointerEvent): void => {
+      this._swipeY = this._sheetOpen && (e.target as Element | null)?.closest('.sheet') ? e.clientY : undefined;
+    };
+
+    private readonly onPointerUp = (e: PointerEvent): void => {
+      if (this._swipeY !== undefined && e.clientY - this._swipeY >= SWIPE_CLOSE_PX) this.closeSheet();
+      this._swipeY = undefined;
     };
 
     private onTrack(track: Track | null): void {
@@ -123,11 +188,22 @@ export function createNowPlayingClass(): CustomElementConstructor {
       if (!this._root) return;
       const track = this.visible();
       if (!track) {
+        this._sheetOpen = false;
         this._root.innerHTML = '';
         return;
       }
-      const { variant, position } = this._config;
-      this._root.innerHTML = `<div class="root pos-${position} mode-${this._mode}">${renderTrigger(variant, track, new Date(), 'desktop')}</div>`;
+      const { variant, mobileVariant, position } = this._config;
+      const mobile = this._mode === 'mobile';
+      const kind = mobile ? mobileVariant : variant;
+      const pos = mobile && kind === 'bar' ? 'viewport-bottom' : position;
+      const now = new Date();
+      const focused = (this.shadowRoot?.activeElement as HTMLElement | null)?.dataset.focus;
+      let trigger = renderTrigger(kind, track, now, this._mode);
+      if (this._sheetOpen) {
+        trigger = trigger.replace('class="trigger', 'class="trigger hidden-by-sheet').replace('aria-expanded="false"', 'aria-expanded="true"');
+      }
+      this._root.innerHTML = `<div class="root pos-${pos} mode-${this._mode}">${trigger}</div>${this._sheetOpen ? renderSheet(track, now, this._animate) : ''}`;
+      if (focused) this.focusKey(focused);
     }
   };
 }
