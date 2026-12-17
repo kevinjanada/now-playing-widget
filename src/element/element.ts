@@ -31,6 +31,7 @@ export function createNowPlayingClass(): CustomElementConstructor {
     private _sheetOpen = false;
     private _animate = false;
     private _swipeY: number | undefined;
+    private readonly _badArt = new Set<string>();
 
     get track(): Track | null {
       return this._track;
@@ -42,6 +43,7 @@ export function createNowPlayingClass(): CustomElementConstructor {
         shadow.innerHTML = `<style>${STYLES}</style><div class="sr" aria-live="polite"></div><div class="host"></div>`;
         this._live = shadow.querySelector('.sr')!;
         this._root = shadow.querySelector('.host')!;
+        shadow.addEventListener('error', this.onImgError, true);
         shadow.addEventListener('click', this.onClick);
         shadow.addEventListener('keydown', this.onKeydown as EventListener);
         shadow.addEventListener('pointerdown', this.onPointerDown as EventListener);
@@ -127,6 +129,15 @@ export function createNowPlayingClass(): CustomElementConstructor {
       this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="${key}"]`)?.focus();
     }
 
+    /** Cover art that fails to load is replaced by the placeholder tile (and not retried). */
+    private readonly onImgError = (e: Event): void => {
+      const img = e.target as Element | null;
+      if (img?.tagName !== 'IMG') return;
+      const src = img.getAttribute('src');
+      if (src) this._badArt.add(src);
+      this.render();
+    };
+
     private readonly onClick = (e: Event): void => {
       const target = e.target as Element | null;
       if (target?.closest('[data-action="close"]')) this.closeSheet();
@@ -186,7 +197,8 @@ export function createNowPlayingClass(): CustomElementConstructor {
 
     protected render(): void {
       if (!this._root) return;
-      const track = this.visible();
+      const visible = this.visible();
+      const track = visible?.artUrl && this._badArt.has(visible.artUrl) ? { ...visible, artUrl: undefined } : visible;
       if (!track) {
         this._sheetOpen = false;
         this._root.innerHTML = '';
@@ -195,7 +207,7 @@ export function createNowPlayingClass(): CustomElementConstructor {
       const { variant, mobileVariant, position } = this._config;
       const mobile = this._mode === 'mobile';
       const kind = mobile ? mobileVariant : variant;
-      const pos = mobile && kind === 'bar' ? 'viewport-bottom' : position;
+      const pos = mobile && kind === 'bar' && position !== 'inline' ? 'viewport-bottom' : position;
       const now = new Date();
       const focused = (this.shadowRoot?.activeElement as HTMLElement | null)?.dataset.focus;
       let trigger = renderTrigger(kind, track, now, this._mode);

@@ -37,6 +37,7 @@ export const STYLES = `
 .v-bar .art{width:28px;height:28px}
 .v-bar .text{flex:1}
 .v-bar .status,.sheet .status{flex:none;display:flex;gap:8px;align-items:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.pos-inline .v-bar{border-width:var(--_bw);border-radius:var(--_r);padding-bottom:10px}
 .hidden-by-sheet{opacity:0;transform:scale(.9);pointer-events:none}
 .backdrop{position:fixed;inset:0;z-index:var(--_z);background:rgba(0,0,0,.4)}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:var(--_z);display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow:auto;padding:8px 20px calc(24px + env(safe-area-inset-bottom));background:var(--_bg);color:var(--_fg);font-family:var(--_f);border-top:var(--_bw) solid var(--_bd);border-radius:var(--_r) var(--_r) 0 0;box-shadow:var(--_sh);touch-action:none}

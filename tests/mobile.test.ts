@@ -80,7 +80,13 @@ describe('<now-playing> mobile', () => {
     expect(text($(el, '.v-bar'))).toBe('Midnight City — M83 Live');
   });
 
-  it('bar ignores position; pill honours bottom-left and inline', async () => {
+  it('bar stays in flow when position is inline', async () => {
+    const el = mount({ 'mobile-variant': 'bar', position: 'inline' });
+    await flush();
+    expect($(el, '.root')!.classList.contains('pos-inline')).toBe(true);
+  });
+
+  it('bar ignores corner positions; pill honours bottom-left and inline', async () => {
     const el = mount({ 'mobile-variant': 'bar', position: 'bottom-left' });
     await flush();
     expect($(el, '.root')!.classList.contains('pos-viewport-bottom')).toBe(true);

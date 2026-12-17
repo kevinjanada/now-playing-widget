@@ -151,6 +151,20 @@ describe('<now-playing> desktop', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('cover art that fails to load falls back to the placeholder tile, and stays so', async () => {
+    const onError = vi.fn();
+    const el = mount({ variant: 'card' });
+    el.addEventListener('error', onError);
+    await flush();
+    const img = $(el, '[part~=art] img')!;
+    img.dispatchEvent(new Event('error'));
+    expect($(el, '[part~=art] img')).toBeNull();
+    expect($(el, '[part~=art]')!.classList.contains('placeholder')).toBe(true);
+    el.setAttribute('variant', 'pill');
+    expect($(el, '[part~=art] img')).toBeNull();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('live region announces new now-playing track once', async () => {
     const el = mount();
     await flush();
