@@ -95,6 +95,7 @@ describe('<now-playing> desktop', () => {
     const onError = vi.fn();
     const el = document.createElement('now-playing');
     el.setAttribute('username', 'rj');
+    el.setAttribute('source', 'lastfm');
     el.addEventListener('error', onError);
     document.body.append(el);
     await vi.advanceTimersByTimeAsync(120_000);

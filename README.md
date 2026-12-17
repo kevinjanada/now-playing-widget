@@ -1,31 +1,32 @@
 # now-playing-widget
 
-Show what you're listening to on any website. `now-playing-widget` reads your [Last.fm](https://www.last.fm) scrobbles and renders a small "now playing" widget: a pill, a card or a line of text, with a slide-up sheet on mobile. It works with any music service that scrobbles to Last.fm (YouTube Music, Spotify, Apple Music, Tidal…), has zero dependencies (about 7 KB gzipped), and works in plain HTML, Astro, React, Vue, Svelte and Next.js. There's also a data-only API if you want to build your own UI.
+Show what you're listening to on any website. `now-playing-widget` reads your listening history from [ListenBrainz](https://listenbrainz.org) (free, no API key) or [Last.fm](https://www.last.fm) and renders a small "now playing" widget: a pill, a card or a line of text, with a slide-up sheet on mobile. It works with any music service a scrobbler can track (YouTube Music, Spotify, Apple Music, Tidal…), has zero dependencies (about 8 KB gzipped), and works in plain HTML, Astro, React, Vue, Svelte and Next.js. There's also a data-only API if you want to build your own UI.
 
 ![The pill, card and line variants, each shown playing and idle](https://raw.githubusercontent.com/kevinjanada/now-playing-widget/main/docs/screenshot.png)
 
-**[Live demo →](https://kevinjanada.github.io/now-playing-widget/)**
+**[Live demo →](https://kevinjanada.com/now-playing-widget/)**
 
 - [Quick start](#quick-start)
-- [Setup: Last.fm and your music service](#setup-lastfm-and-your-music-service)
+- [Setup: ListenBrainz and your music service](#setup-listenbrainz-and-your-music-service)
+- [Using Last.fm instead](#using-lastfm-instead)
 - [Framework recipes](#framework-recipes)
 - [Reference](#reference)
 - [Theming](#theming)
-- [Security: the API key and proxies](#security-the-api-key-and-proxies)
+- [Privacy, API keys and proxies](#privacy-api-keys-and-proxies)
 - [Behaviour and limitations](#behaviour-and-limitations)
 - [Troubleshooting](#troubleshooting)
 
 ## Quick start
 
-Paste this into any HTML page and replace the two placeholders:
+Paste this into any HTML page and replace the placeholder with your [ListenBrainz](https://listenbrainz.org) username (see [Setup](#setup-listenbrainz-and-your-music-service)):
 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js"></script>
 
-<now-playing username="YOUR_LASTFM_USERNAME" api-key="YOUR_LASTFM_API_KEY"></now-playing>
+<now-playing username="YOUR_LISTENBRAINZ_USERNAME"></now-playing>
 ```
 
-A pill appears in the bottom-right corner with your current track, or your last played track when you're not listening.
+No API key is needed. A pill appears in the bottom-right corner with your current track, or your last played track when you're not listening.
 
 With a bundler, install from npm instead:
 
@@ -37,32 +38,43 @@ npm install now-playing-widget
 import 'now-playing-widget'; // registers <now-playing>
 ```
 
-## Setup: Last.fm and your music service
+## Setup: ListenBrainz and your music service
 
-1. **Create a Last.fm account** at [last.fm/join](https://www.last.fm/join).
-2. **Get an API key** at [last.fm/api/account/create](https://www.last.fm/api/account/create). Only the "API key" is needed; never put the "shared secret" in a web page.
-3. **Connect your music service** so it scrobbles to Last.fm:
+[ListenBrainz](https://listenbrainz.org) is a free, open-source listening tracker run by the non-profit MetaBrainz Foundation. Reading your listens needs no API key, so nothing secret goes in your page.
+
+1. **Create a ListenBrainz account** at [listenbrainz.org](https://listenbrainz.org) (sign in with a MusicBrainz account).
+2. **Copy your user token** from [listenbrainz.org/settings](https://listenbrainz.org/settings/). It's for your scrobbler only; it never goes in your website.
+3. **Connect your music service** so it sends listens to ListenBrainz:
 
    | Service | How |
    |---|---|
-   | YouTube Music (desktop) | Install the [Web Scrobbler](https://web-scrobbler.com/) browser extension and sign in to Last.fm from its settings. |
-   | YouTube Music (Android) | Install [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) and allow notification access. |
-   | Spotify | Spotify settings → Social → Connect to Last.fm (or [last.fm/settings/applications](https://www.last.fm/settings/applications)). |
-   | Apple Music, Tidal, others | Web Scrobbler on desktop; on phones, a scrobbler app for your platform. |
+   | YouTube Music (desktop) | Install the [Web Scrobbler](https://web-scrobbler.com/) browser extension; in its settings → Accounts, enable ListenBrainz and paste your user token. |
+   | YouTube Music (Android) | Install [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler), add a ListenBrainz account with your token, and allow notification access. |
+   | Spotify | Connect it at [listenbrainz.org/settings/music-services](https://listenbrainz.org/settings/music-services/details/). |
+   | Apple Music, Tidal, others | Web Scrobbler on desktop; on phones, a scrobbler app that supports ListenBrainz. |
 
-4. **Check it works**: play a song, then open `https://www.last.fm/user/YOUR_LASTFM_USERNAME`. The track should show as "Scrobbling now".
+4. **Check it works**: play a song, then open `https://listenbrainz.org/user/YOUR_LISTENBRAINZ_USERNAME/`. The track should show as "Playing now".
+
+## Using Last.fm instead
+
+Already have a Last.fm API key? Add it and the widget uses Last.fm (new Last.fm API keys may require a paid subscription):
+
+```html
+<now-playing username="YOUR_LASTFM_USERNAME" api-key="YOUR_LASTFM_API_KEY"></now-playing>
+```
+
+Setting `api-key` switches the source to Last.fm automatically; you can also say it explicitly with `source="lastfm"`. In JavaScript, pass `apiKey` (and optionally `source: 'lastfm'`). Connect your player to Last.fm the same way as above (Web Scrobbler and Pano Scrobbler both support it), and only ever use the "API key", never the "shared secret".
 
 ## Framework recipes
 
-Every recipe below uses the same `<now-playing>` element (see [Attributes](#attributes)). Replace `YOUR_LASTFM_USERNAME` and `YOUR_LASTFM_API_KEY`.
+Every recipe below uses the same `<now-playing>` element (see [Attributes](#attributes)) with ListenBrainz. Replace `YOUR_LISTENBRAINZ_USERNAME`. For Last.fm, add `api-key` / `apiKey` ([details](#using-lastfm-instead)).
 
 ### Plain HTML
 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js"></script>
 <now-playing
-  username="YOUR_LASTFM_USERNAME"
-  api-key="YOUR_LASTFM_API_KEY"
+  username="YOUR_LISTENBRAINZ_USERNAME"
   variant="card"
   mobile-variant="bar">
 </now-playing>
@@ -79,7 +91,7 @@ Put the element in a layout so it appears on every page. The `<script>` runs in 
 <html lang="en">
   <body>
     <slot />
-    <now-playing username="YOUR_LASTFM_USERNAME" api-key="YOUR_LASTFM_API_KEY" variant="card"></now-playing>
+    <now-playing username="YOUR_LISTENBRAINZ_USERNAME" variant="card"></now-playing>
     <script>
       import 'now-playing-widget';
     </script>
@@ -97,8 +109,7 @@ import { NowPlaying } from 'now-playing-widget/react';
 export function Footer() {
   return (
     <NowPlaying
-      username="YOUR_LASTFM_USERNAME"
-      apiKey="YOUR_LASTFM_API_KEY"
+      username="YOUR_LISTENBRAINZ_USERNAME"
       variant="card"
       mobileVariant="bar"
       onChange={(track) => console.log(track?.title)}
@@ -113,7 +124,7 @@ Or only the data, with your own UI:
 import { useNowPlaying } from 'now-playing-widget/react';
 
 export function NowPlayingText() {
-  const { track, error, loading } = useNowPlaying({ username: 'YOUR_LASTFM_USERNAME', apiKey: 'YOUR_LASTFM_API_KEY' });
+  const { track, error, loading } = useNowPlaying({ username: 'YOUR_LISTENBRAINZ_USERNAME' });
   if (loading || error || !track) return null;
   return (
     <p>
@@ -132,7 +143,7 @@ Use the React wrapper from a client component:
 import { NowPlaying } from 'now-playing-widget/react';
 
 export default function NowPlayingWidget() {
-  return <NowPlaying username="YOUR_LASTFM_USERNAME" apiKey="YOUR_LASTFM_API_KEY" variant="pill" />;
+  return <NowPlaying username="YOUR_LISTENBRAINZ_USERNAME" variant="pill" />;
 }
 ```
 
@@ -158,7 +169,7 @@ import 'now-playing-widget';
 </script>
 
 <template>
-  <now-playing username="YOUR_LASTFM_USERNAME" api-key="YOUR_LASTFM_API_KEY" variant="card" />
+  <now-playing username="YOUR_LISTENBRAINZ_USERNAME" variant="card" />
 </template>
 ```
 
@@ -168,13 +179,13 @@ Data-only composable:
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { watchNowPlaying, type Track } from 'now-playing-widget/core';
 
-export function useNowPlaying(username: string, apiKey: string) {
+export function useNowPlaying(username: string) {
   const track = ref<Track | null>(null);
   const error = ref<Error | null>(null);
   let stop: (() => void) | undefined;
   onMounted(() => {
     stop = watchNowPlaying(
-      { username, apiKey },
+      { username },
       (t) => {
         track.value = t;
         error.value = null;
@@ -196,7 +207,7 @@ export function useNowPlaying(username: string, apiKey: string) {
   import 'now-playing-widget';
 </script>
 
-<now-playing username="YOUR_LASTFM_USERNAME" api-key="YOUR_LASTFM_API_KEY" variant="line"></now-playing>
+<now-playing username="YOUR_LISTENBRAINZ_USERNAME" variant="line"></now-playing>
 ```
 
 Data-only store:
@@ -206,7 +217,7 @@ import { readable } from 'svelte/store';
 import { watchNowPlaying, type Track } from 'now-playing-widget/core';
 
 export const nowPlaying = readable<Track | null>(null, (set) =>
-  watchNowPlaying({ username: 'YOUR_LASTFM_USERNAME', apiKey: 'YOUR_LASTFM_API_KEY' }, set),
+  watchNowPlaying({ username: 'YOUR_LISTENBRAINZ_USERNAME' }, set),
 );
 ```
 
@@ -235,7 +246,7 @@ el?.addEventListener('error', (e) => {
 | Import | What you get |
 |---|---|
 | `now-playing-widget` | Registers `<now-playing>`, plus everything from `/core`, `defineNowPlaying()` and `OBSERVED_ATTRIBUTES`. |
-| `now-playing-widget/core` | `getNowPlaying()`, `watchNowPlaying()`, `parseRecentTracks()`, `NowPlayingError`, types. No DOM, safe on the server. |
+| `now-playing-widget/core` | `getNowPlaying()`, `watchNowPlaying()`, the response parsers `parseListenBrainz()` and `parseRecentTracks()`, `NowPlayingError`, types. No DOM, safe on the server. |
 | `now-playing-widget/react` | `NowPlaying` component and `useNowPlaying()` hook. Safe on the server. |
 | `https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js` | Single-file ES module for `<script type="module">`. |
 
@@ -243,23 +254,24 @@ el?.addEventListener('error', (e) => {
 
 | Attribute | Values | Default | Description |
 |---|---|---|---|
-| `username` | string | (required) | Last.fm username. |
-| `api-key` | string | (required unless `endpoint` is set) | Last.fm API key. |
-| `endpoint` | URL | `https://ws.audioscrobbler.com/2.0/` | Replaces the Last.fm API URL, e.g. [a proxy](#security-the-api-key-and-proxies). Relative URLs resolve against the page. |
+| `username` | string | (required) | ListenBrainz (or Last.fm) username. |
+| `source` | `listenbrainz` \| `lastfm` | `lastfm` if `api-key` is set, else `listenbrainz` | Where listening data comes from. |
+| `api-key` | string | — | Last.fm API key. Needed for Last.fm unless `endpoint` is set; ignored by ListenBrainz. |
+| `endpoint` | URL | `https://api.listenbrainz.org/1/` or `https://ws.audioscrobbler.com/2.0/` | Replaces the service's API URL, e.g. [a proxy](#privacy-api-keys-and-proxies). Relative URLs resolve against the page. |
 | `variant` | `pill` \| `card` \| `line` | `pill` | Look on screens at least `breakpoint` wide. |
 | `mobile-variant` | `bar` \| `pill` \| `line` | same as `variant` (`card` → `bar`) | Look on narrower screens. Tapping it opens a bottom sheet with the full details. |
 | `idle` | `last-played` \| `hide` | `last-played` | When nothing is playing: show the last played track, or nothing. |
 | `position` | `bottom-right` \| `bottom-left` \| `inline` | `bottom-right` | Float in a corner, or render in normal page flow. On mobile the `bar` is pinned to the bottom of the screen unless `inline`. |
 | `breakpoint` | number (px) | `768` | Below this viewport width the mobile look is used. |
-| `interval` | number (ms) | `30000` | How often to check Last.fm. Minimum `10000`. |
+| `interval` | number (ms) | `30000` | How often to check for a new track. Minimum `10000`. |
 
-React props use camelCase: `username`, `apiKey`, `endpoint`, `variant`, `mobileVariant`, `idle`, `position`, `breakpoint`, `interval`, plus `onChange`, `onError`, `className` and `style`.
+React props use camelCase: `username`, `source`, `apiKey`, `endpoint`, `variant`, `mobileVariant`, `idle`, `position`, `breakpoint`, `interval`, plus `onChange`, `onError`, `className` and `style`.
 
 ### Events
 
 | Event | `detail` | When |
 |---|---|---|
-| `change` | `Track \| null` | The track or its now-playing state changed (including the first result). `null` means the user has no scrobbles. |
+| `change` | `Track \| null` | The track or its now-playing state changed (including the first result). `null` means the user has no listens yet. |
 | `error` | `NowPlayingError` (or `Error`) | A request failed or the configuration is invalid. The widget keeps showing the last known track. |
 
 `change` bubbles; `error` is fired on the element only (it doesn't bubble, so it never reaches `window.onerror` or error trackers like Sentry). Listen on the element itself. The element's `track` property holds the last received `Track | null`. After a failed request, the next successful one fires `change` again even if the track is the same, so you can clear an error message you're showing.
@@ -280,23 +292,24 @@ type TrackShape = {
   title: string;
   artist: string;
   album?: string;
-  artUrl?: string; // largest cover art; undefined when Last.fm has none
-  url: string; // Last.fm track page
+  artUrl?: string; // cover art; undefined when none is known
+  url: string; // the original player (e.g. YouTube Music) when known, else the service's page
   nowPlaying: boolean;
   playedAt?: Date; // set when nowPlaying is false
+  source: 'listenbrainz' | 'lastfm';
 };
 const sameShape: TrackShape = {} as Track;
 
-// One request. Resolves null if the user has no scrobbles.
+// One request. Resolves null if the user has no listens yet.
 const track: Track | null = await getNowPlaying({
-  username: 'YOUR_LASTFM_USERNAME',
-  apiKey: 'YOUR_LASTFM_API_KEY',
-  // endpoint: 'https://your-proxy.example.com/lastfm', // optional
-  // signal: abortController.signal,                   // optional
+  username: 'YOUR_LISTENBRAINZ_USERNAME',
+  // source: 'lastfm', apiKey: 'YOUR_LASTFM_API_KEY', // for Last.fm
+  // endpoint: 'https://your-proxy.example.com/',     // optional
+  // signal: abortController.signal,                  // optional
 });
 
 // Poll. Calls onUpdate only when the track changes. Returns a stop function.
-const options: WatchOptions = { username: 'YOUR_LASTFM_USERNAME', apiKey: 'YOUR_LASTFM_API_KEY', interval: 30_000 };
+const options: WatchOptions = { username: 'YOUR_LISTENBRAINZ_USERNAME', interval: 30_000 };
 const stop = watchNowPlaying(
   options,
   (t) => console.log(t?.title),
@@ -311,11 +324,12 @@ stop();
 
 | `kind` | Meaning | `code` |
 |---|---|---|
-| `config` | Missing `username`, or neither `apiKey` nor `endpoint`, or an invalid `endpoint`. Polling stops. | — |
+| `config` | Missing `username`, an invalid `endpoint`, or Last.fm without `apiKey` or `endpoint`. Polling stops. | — |
+| `listenbrainz` | ListenBrainz returned an error, e.g. `404` user not found. | ListenBrainz error code |
 | `lastfm` | Last.fm returned an error, e.g. `6` user not found, `10` invalid API key, `29` rate limit. | Last.fm error code |
-| `http` | Non-JSON or failed HTTP response. | HTTP status |
+| `http` | Non-JSON or failed HTTP response (e.g. `429` rate limited). | HTTP status |
 | `network` | The request didn't complete (offline, DNS, CORS). | — |
-| `response` | The JSON didn't look like a Last.fm response. | — |
+| `response` | The JSON didn't look like a ListenBrainz or Last.fm response. | — |
 
 ### CSS variables
 
@@ -390,11 +404,14 @@ now-playing::part(title) {
 }
 ```
 
-## Security: the API key and proxies
+## Privacy, API keys and proxies
 
-By default the widget calls Last.fm straight from the visitor's browser, so **your API key is visible in the page source**. That's how Last.fm keys are meant to be used for read-only calls: the key only allows reading public data (like your recent tracks), and the widget never needs the shared secret. The worst case is someone using your key and hitting its rate limit.
+The widget calls the service straight from the visitor's browser. Your listening history on ListenBrainz and Last.fm is public anyway; the widget only shows the latest track.
 
-If you'd rather keep the key private, run a small proxy and set `endpoint`. The widget sends the same query string Last.fm expects; the proxy adds the key. Example Cloudflare Worker (set `LASTFM_API_KEY` and `LASTFM_USER` as secrets):
+- **ListenBrainz** needs no key: nothing secret is in your page. Your ListenBrainz *user token* belongs in your scrobbler only, never in a website.
+- **Last.fm**: your API key is visible in the page source. That's how Last.fm keys are meant to be used for read-only calls: the key only allows reading public data, and the widget never needs the shared secret. The worst case is someone using your key and hitting its rate limit.
+
+If you'd rather keep a Last.fm key private, run a small proxy and set `endpoint`. The widget sends the same query string Last.fm expects; the proxy adds the key. Example Cloudflare Worker (set `LASTFM_API_KEY` and `LASTFM_USER` as secrets):
 
 ```js
 export default {
@@ -420,17 +437,18 @@ export default {
 ```
 
 ```html
-<now-playing username="YOUR_LASTFM_USERNAME" endpoint="https://YOUR_WORKER.workers.dev/"></now-playing>
+<now-playing source="lastfm" username="YOUR_LASTFM_USERNAME" endpoint="https://YOUR_WORKER.workers.dev/"></now-playing>
 ```
 
 ## Behaviour and limitations
 
-- **Polling:** the widget checks Last.fm every `interval` (30 s by default) **only while the tab is visible**, and checks right away when the visitor comes back. Several widgets for the same user on one page share one request.
+- **Polling:** the widget checks for a new track every `interval` (30 s by default) **only while the tab is visible**, and checks right away when the visitor comes back. Several widgets for the same user on one page share one request. With ListenBrainz, a check is one request while something is playing and two when nothing is ("playing now", then the latest listen).
 - **Errors:** on failure it keeps showing the last known track and retries with backoff (doubling the interval, up to 5 minutes).
 - **Delay:** expect up to about a minute between pressing play and the widget updating (scrobbler delay plus polling).
-- **Pausing isn't instant:** Last.fm has no "paused" state. After you pause or stop, "now playing" clears when Last.fm expires it, usually within a few minutes.
+- **Pausing isn't instant:** neither service has a "paused" state. After you pause or stop, "now playing" clears when the service expires it: ListenBrainz after about the track's length, Last.fm usually within a few minutes.
 - **Phones:** listening on your phone only shows up if a scrobbler app is set up there.
-- **Missing art:** when Last.fm has no cover (or the image fails to load), a ♪ tile is shown instead.
+- **Cover art:** ListenBrainz art comes from the [Cover Art Archive](https://coverartarchive.org) and only exists when the track was matched to a MusicBrainz release, so some tracks (often YouTube uploads) have none. When there's no cover (or it fails to load), a ♪ tile is shown instead.
+- **Links:** with ListenBrainz, the widget links to the track on your player (e.g. YouTube Music) when the scrobbler reports it, otherwise to your ListenBrainz profile. With Last.fm, it links to the Last.fm track page.
 - **Accessibility:** the mobile sheet is a modal dialog (focus is moved in, kept inside, and returned on close; Escape closes it). New tracks are announced politely to screen readers. Animations are turned off when the visitor prefers reduced motion.
 - **Server rendering:** the widget renders in the browser; on the server only the empty `<now-playing>` tag is output.
 
@@ -438,10 +456,11 @@ export default {
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Widget never appears | No scrobbles yet, wrong username, or invalid key | Listen to the `error` event (see [Listening for changes](#listening-for-changes)); `kind: 'lastfm', code: 6` = user not found, `code: 10` = invalid API key. Check your profile shows scrobbles. |
-| Widget never appears, error `kind: 'config'` | `username` or `api-key` missing | Set both attributes (or `endpoint` instead of `api-key`). |
-| Shows an old track, never "now playing" | Your player isn't scrobbling | Check Web Scrobbler / Pano Scrobbler is connected; your Last.fm profile should say "Scrobbling now". |
-| Still "now playing" after I stopped | Last.fm hasn't expired the now-playing flag yet | Wait a few minutes; this is a Last.fm limitation. |
+| Widget never appears | No listens yet, or wrong username | Listen to the `error` event (see [Listening for changes](#listening-for-changes)): `kind: 'listenbrainz', code: 404` = user not found; for Last.fm, `code: 6` = user not found, `code: 10` = invalid API key. Check your profile shows listens. |
+| Widget never appears, error `kind: 'config'` | `username` missing, or Last.fm without `api-key` | Set `username`; for Last.fm also `api-key` (or `endpoint`). |
+| Shows an old track, never "now playing" | Your player isn't sending listens | Check Web Scrobbler / Pano Scrobbler is connected to the right service; your profile should say "Playing now" (ListenBrainz) or "Scrobbling now" (Last.fm). |
+| Still "now playing" after I stopped | The service hasn't expired the now-playing state yet | Wait a few minutes; neither service knows when you pause. |
+| Wrong data source | `api-key` set while you meant ListenBrainz | Remove `api-key`, or set `source="listenbrainz"`. |
 | Vue warns "Failed to resolve component: now-playing" | Vue doesn't know it's a custom element | Add the `isCustomElement` option shown in [Vue](#vue). |
 | `kind: 'network'` errors | Offline, blocked by an extension, or a proxy without CORS headers | Check the browser console; proxies must send `access-control-allow-origin`. |
 | Covers my footer on mobile | The bar is pinned to the bottom of the screen | Add bottom padding to your page equal to the bar height (~56px), or use `mobile-variant="pill"`. |

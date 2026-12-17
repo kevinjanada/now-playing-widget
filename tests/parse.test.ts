@@ -16,6 +16,7 @@ describe('parseRecentTracks', () => {
       artUrl: 'https://lastfm.freetls.fastly.net/i/u/300x300/abc.jpg',
       url: 'https://www.last.fm/music/M83/_/Midnight+City',
       nowPlaying: true,
+      source: 'lastfm',
     });
   });
 

@@ -61,7 +61,7 @@ export function renderTrigger(kind: TriggerKind, track: Track, now: Date, mode: 
   }
   const url = safeUrl(track.url);
   return url
-    ? `<a part="container" class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="trigger" aria-label="${esc(`${label} (opens Last.fm)`)}">${body}</a>`
+    ? `<a part="container" class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="trigger" aria-label="${esc(`${label} (opens in a new tab)`)}">${body}</a>`
     : `<div part="container" class="${cls}" role="group" data-focus="trigger" tabindex="0" aria-label="${esc(label)}">${body}</div>`;
 }
 
@@ -76,7 +76,7 @@ export function renderSheet(track: Track, now: Date, animate = false): string {
     `<span part="status" class="status">${track.nowPlaying ? EQ : ''}${esc(statusLabel(track, now))}</span>` +
     artHtml(track) +
     `<span class="names">${titleHtml(track)}${metaHtml(track)}</span>` +
-    (url ? `<a class="via" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="via">via Last.fm</a>` : '') +
+    (url ? `<a class="via" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="via">via ${track.source === 'lastfm' ? 'Last.fm' : 'ListenBrainz'}</a>` : '') +
     '<button part="close" type="button" class="close" data-action="close" data-focus="close">Close</button>' +
     '</div>'
   );

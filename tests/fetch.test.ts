@@ -46,7 +46,7 @@ describe('buildRequestUrl', () => {
 describe('getNowPlaying', () => {
   it('missing username or credentials → config error, no fetch', async () => {
     await expect(getNowPlaying({ username: '', apiKey: 'K' })).rejects.toMatchObject({ kind: 'config' });
-    await expect(getNowPlaying({ username: 'rj' })).rejects.toMatchObject({ kind: 'config' });
+    await expect(getNowPlaying({ username: 'rj', source: 'lastfm' })).rejects.toMatchObject({ kind: 'config' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

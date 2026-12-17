@@ -221,3 +221,15 @@ Also ship an `llms.txt` at the repo root: a short index pointing to the README s
 - Exact pixel sizes and animation timings, within the mockups' spirit (`.superpowers/brainstorm/*/content/placement-v3.html` in the kevinjanada.com repo).
 - Swipe-to-close implementation details.
 - The default neutral palette values.
+
+
+## Amendment (2026-12-17): ListenBrainz source
+
+New Last.fm API keys now require a paid Last.fm Pro subscription, which breaks the "free for anyone" goal. ListenBrainz is added as a second source and is the default when no API key is given:
+
+- `source="listenbrainz" | "lastfm"` (attribute, React prop, core option). Unset: `lastfm` if `apiKey` is set, else `listenbrainz`.
+- ListenBrainz reads `GET /1/user/{user}/playing-now`, then `GET /1/user/{user}/listens?count=1` when nothing is playing. No key; CORS is open.
+- Cover art comes from the Cover Art Archive (`caa_release_mbid` + `caa_id`, else `release_mbid` → `front-250`); release ids must be UUIDs.
+- The track link is the scrobbler's `origin_url` (e.g. YouTube Music) when it's http(s), else the user's ListenBrainz profile.
+- New error kind `listenbrainz` (code = ListenBrainz error code, e.g. 404 unknown user). `Track` gains `source`.
+- On mobile, the `bar` honours `position="inline"` (it stays in page flow); otherwise it is pinned to the bottom of the screen.

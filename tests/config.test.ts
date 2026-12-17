@@ -11,6 +11,7 @@ describe('readConfig', () => {
   it('defaults', () => {
     expect(readConfig(el({ username: 'rj', 'api-key': 'K' }))).toEqual({
       username: 'rj',
+      source: undefined,
       apiKey: 'K',
       endpoint: undefined,
       variant: 'pill',
@@ -20,6 +21,12 @@ describe('readConfig', () => {
       breakpoint: 768,
       interval: 30000,
     });
+  });
+
+  it('reads source and ignores junk', () => {
+    expect(readConfig(el({ source: 'listenbrainz' })).source).toBe('listenbrainz');
+    expect(readConfig(el({ source: 'lastfm' })).source).toBe('lastfm');
+    expect(readConfig(el({ source: 'spotify' })).source).toBeUndefined();
   });
 
   it('card → bar on mobile by default', () => {

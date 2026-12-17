@@ -57,6 +57,7 @@ export function parseRecentTracks(json: unknown): Track | null {
     artist: textOf(t.artist),
     url: str(t.url),
     nowPlaying,
+    source: 'lastfm',
   };
   const album = textOf(t.album);
   if (album) track.album = album;
