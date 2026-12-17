@@ -29,6 +29,11 @@ export type NowPlayingOptions = {
   apiKey?: string;
   /** Replaces the service's API base URL, e.g. a proxy. */
   endpoint?: string;
+  /**
+   * ListenBrainz only: when a track has no cover, look it up in MusicBrainz
+   * (exact artist + title match) and use the Cover Art Archive image. Default true.
+   */
+  artLookup?: boolean;
 };
 
 export type GetNowPlayingOptions = NowPlayingOptions & { signal?: AbortSignal };

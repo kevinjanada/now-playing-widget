@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { youtubeThumbnail, lookupCoverArt, clearCoverArtCache } from '../src/core/artwork';
+import { getNowPlaying } from '../src/core/fetch';
+import playingNowEmpty from './fixtures/lb-playing-now-empty.json';
+
+const RG = '9a9a9a9a-0000-4000-8000-000000000005';
+const RG2 = '8b8b8b8b-0000-4000-8000-000000000006';
+
+describe('youtubeThumbnail', () => {
+  it('YouTube Music / YouTube watch URLs → 16:9 thumbnail of that video', () => {
+    const want = 'https://i.ytimg.com/vi/dX3k_QDnzHE/mqdefault.jpg';
+    expect(youtubeThumbnail('https://music.youtube.com/watch?v=dX3k_QDnzHE&list=RDAMVM')).toBe(want);
+    expect(youtubeThumbnail('https://www.youtube.com/watch?v=dX3k_QDnzHE')).toBe(want);
+    expect(youtubeThumbnail('https://m.youtube.com/watch?v=dX3k_QDnzHE')).toBe(want);
+    expect(youtubeThumbnail('https://youtu.be/dX3k_QDnzHE?t=3')).toBe(want);
+  });
+
+  it('playlists, other sites and malformed ids → undefined', () => {
+    for (const u of [
+      'https://music.youtube.com/playlist?list=PLX-Ze-LcNAkY',
+      'https://music.youtube.com/',
+      'https://evil.example/watch?v=dX3k_QDnzHE',
+      'https://music.youtube.com.evil.example/watch?v=dX3k_QDnzHE',
+      'https://music.youtube.com/watch?v=../../x',
+      'javascript:alert(1)',
+      '',
+    ]) {
+      expect(youtubeThumbnail(u), u).toBeUndefined();
+    }
+  });
+});
+
+describe('lookupCoverArt (MusicBrainz → Cover Art Archive)', () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+  const recording = (title: string, artist: string, score: number, releases: unknown[]) => ({
+    title,
+    score,
+    'artist-credit': [{ name: artist, joinphrase: '' }],
+    releases,
+  });
+  const release = (title: string, rg: string, extra: Record<string, unknown> = {}) => ({
+    title,
+    status: 'Official',
+    'release-group': { id: rg, 'primary-type': 'Album', ...extra },
+  });
+  const mb = (recordings: unknown[]) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ recordings }) });
+
+  beforeEach(() => {
+    clearCoverArtCache();
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('exact artist + title match → release-group front cover', async () => {
+    mb([recording('Midnight City', 'M83', 100, [release("Hurry Up, We're Dreaming", RG)])]);
+    expect(await lookupCoverArt('M83', 'Midnight City')).toBe(`https://coverartarchive.org/release-group/${RG}/front-250`);
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(url.origin + url.pathname).toBe('https://musicbrainz.org/ws/2/recording');
+    expect(url.searchParams.get('fmt')).toBe('json');
+    expect(url.searchParams.get('query')).toBe('recording:"Midnight City" AND artist:"M83"');
+  });
+
+  it('matching ignores case, accents and punctuation', async () => {
+    mb([recording('some resolve', 'Royksopp', 95, [release('Profound Mysteries', RG)])]);
+    expect(await lookupCoverArt('Röyksopp', 'Some Resolve!')).toContain(RG);
+  });
+
+  it('prefers the release named like the album, then official non-compilation albums', async () => {
+    mb([
+      recording('Dive', 'Olivia Dean', 100, [
+        release('Summer Hits', RG2, { 'secondary-types': ['Compilation'] }),
+        release('Messy', RG),
+      ]),
+    ]);
+    expect(await lookupCoverArt('Olivia Dean', 'Dive')).toContain(RG);
+    clearCoverArtCache();
+    mb([recording('Dive', 'Olivia Dean', 100, [release('Messy', RG), release('Summer Hits', RG2)])]);
+    expect(await lookupCoverArt('Olivia Dean', 'Dive', 'Summer Hits')).toContain(RG2);
+  });
+
+  it('no exact match, low score or no releases → undefined', async () => {
+    mb([recording('Midnight City (Remix)', 'M83', 100, [release('x', RG)])]);
+    expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+    clearCoverArtCache();
+    mb([recording('Midnight City', 'M83', 60, [release('x', RG)])]);
+    expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+    clearCoverArtCache();
+    mb([recording('Midnight City', 'M83', 100, [])]);
+    expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+  });
+
+  it('a non-UUID release-group id is never put in a URL', async () => {
+    mb([recording('Midnight City', 'M83', 100, [release('x', '../evil')])]);
+    expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+  });
+
+  it('quotes and backslashes in names are escaped in the query', async () => {
+    mb([]);
+    await lookupCoverArt('A "B" \\ C', 'T');
+    expect(new URL(fetchMock.mock.calls[0][0] as string).searchParams.get('query')).toBe('recording:"T" AND artist:"A \\"B\\" \\\\ C"');
+  });
+
+  it('caches hits and misses per track: one request per song, not per poll', async () => {
+    mb([recording('Midnight City', 'M83', 100, [release('x', RG)])]);
+    await lookupCoverArt('M83', 'Midnight City');
+    await lookupCoverArt('M83', 'Midnight City');
+    mb([]);
+    await lookupCoverArt('Nobody', 'Nothing');
+    await lookupCoverArt('Nobody', 'Nothing');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('MusicBrainz errors (503, network) → undefined, retried only after a minute', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
+      expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+      await lookupCoverArt('M83', 'Midnight City');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(61_000);
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+      expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('getNowPlaying (ListenBrainz) cover art', () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+  const listen = (info: Record<string, unknown>) => ({
+    payload: {
+      count: 1,
+      playing_now: true,
+      user_id: 'rj',
+      listens: [{ playing_now: true, user_name: 'rj', track_metadata: { track_name: 'Midnight City', artist_name: 'M83', additional_info: info } }],
+    },
+  });
+  const route = (byHost: Record<string, unknown>) =>
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = new URL(url);
+      const body = byHost[u.host + u.pathname] ?? byHost[u.host];
+      return { ok: true, status: 200, json: async () => body };
+    });
+  const mbHit = {
+    recordings: [
+      { title: 'Midnight City', score: 100, 'artist-credit': [{ name: 'M83' }], releases: [{ title: 'x', status: 'Official', 'release-group': { id: RG, 'primary-type': 'Album' } }] },
+    ],
+  };
+
+  beforeEach(() => {
+    clearCoverArtCache();
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('YouTube watch URL → its thumbnail, no MusicBrainz request', async () => {
+    route({ 'api.listenbrainz.org': listen({ origin_url: 'https://music.youtube.com/watch?v=dX3k_QDnzHE' }) });
+    const t = await getNowPlaying({ username: 'rj' });
+    expect(t?.artUrl).toBe('https://i.ytimg.com/vi/dX3k_QDnzHE/mqdefault.jpg');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('playlist URL, no ids → MusicBrainz lookup fills artUrl', async () => {
+    route({ 'api.listenbrainz.org': listen({ origin_url: 'https://music.youtube.com/playlist?list=PLX' }), 'musicbrainz.org': mbHit });
+    const t = await getNowPlaying({ username: 'rj' });
+    expect(t?.artUrl).toBe(`https://coverartarchive.org/release-group/${RG}/front-250`);
+  });
+
+  it('artLookup: false → no MusicBrainz request, no art', async () => {
+    route({ 'api.listenbrainz.org': listen({}), 'musicbrainz.org': mbHit });
+    const t = await getNowPlaying({ username: 'rj', artLookup: false });
+    expect(t?.artUrl).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failing lookup never fails the track', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('musicbrainz')) throw new TypeError('Failed to fetch');
+      return { ok: true, status: 200, json: async () => listen({}) };
+    });
+    const t = await getNowPlaying({ username: 'rj' });
+    expect(t).toMatchObject({ title: 'Midnight City', nowPlaying: true });
+    expect(t?.artUrl).toBeUndefined();
+  });
+
+  it('Last.fm is untouched: no lookup', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ recenttracks: { track: [{ name: 'T', artist: { '#text': 'A' }, url: 'https://www.last.fm/x', image: [] }] } }),
+    });
+    await getNowPlaying({ username: 'rj', apiKey: 'K' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing playing and no listens → still one request each, no lookup', async () => {
+    route({ 'api.listenbrainz.org/1/user/rj/playing-now': playingNowEmpty, 'api.listenbrainz.org/1/user/rj/listens': { payload: { count: 0, listens: [] } } });
+    expect(await getNowPlaying({ username: 'rj' })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

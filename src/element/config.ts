@@ -16,6 +16,8 @@ export type ElementConfig = {
   position: Position;
   breakpoint: number;
   interval: number;
+  /** ListenBrainz: look up missing covers in MusicBrainz. `art-lookup="off"` disables it. */
+  artLookup: boolean;
 };
 
 export const OBSERVED_ATTRIBUTES = [
@@ -29,6 +31,7 @@ export const OBSERVED_ATTRIBUTES = [
   'position',
   'breakpoint',
   'interval',
+  'art-lookup',
 ] as const;
 
 const VARIANTS: readonly Variant[] = ['pill', 'card', 'line'];
@@ -61,5 +64,6 @@ export function readConfig(el: Element): ElementConfig {
     position: oneOf(el.getAttribute('position'), POSITIONS, 'bottom-right'),
     breakpoint: positiveInt(el.getAttribute('breakpoint'), 768),
     interval: positiveInt(el.getAttribute('interval'), 30000),
+    artLookup: el.getAttribute('art-lookup') !== 'off',
   };
 }

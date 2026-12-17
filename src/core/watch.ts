@@ -117,10 +117,11 @@ export function watchNowPlaying(
   onError?: (err: Error) => void,
 ): () => void {
   const source = resolveSource(opts);
-  const id = [source, opts.endpoint ?? '', opts.username, opts.apiKey ?? ''].join('|');
+  const artLookup = opts.artLookup !== false;
+  const id = [source, opts.endpoint ?? '', opts.username, opts.apiKey ?? '', artLookup].join('|');
   let poller = pollers.get(id);
   if (!poller) {
-    poller = new Poller(id, { username: opts.username, source, apiKey: opts.apiKey, endpoint: opts.endpoint });
+    poller = new Poller(id, { username: opts.username, source, apiKey: opts.apiKey, endpoint: opts.endpoint, artLookup });
     pollers.set(id, poller);
   }
   const sub: Subscriber = { interval: opts.interval ?? DEFAULT_INTERVAL, onUpdate, onError };

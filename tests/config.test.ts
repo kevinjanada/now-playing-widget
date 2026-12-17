@@ -20,6 +20,7 @@ describe('readConfig', () => {
       position: 'bottom-right',
       breakpoint: 768,
       interval: 30000,
+      artLookup: true,
     });
   });
 
@@ -27,6 +28,12 @@ describe('readConfig', () => {
     expect(readConfig(el({ source: 'listenbrainz' })).source).toBe('listenbrainz');
     expect(readConfig(el({ source: 'lastfm' })).source).toBe('lastfm');
     expect(readConfig(el({ source: 'spotify' })).source).toBeUndefined();
+  });
+
+  it('art-lookup: on unless "off"', () => {
+    expect(readConfig(el({})).artLookup).toBe(true);
+    expect(readConfig(el({ 'art-lookup': 'off' })).artLookup).toBe(false);
+    expect(readConfig(el({ 'art-lookup': 'musicbrainz' })).artLookup).toBe(true);
   });
 
   it('card → bar on mobile by default', () => {

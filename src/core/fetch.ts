@@ -1,3 +1,4 @@
+import { lookupCoverArt } from './artwork';
 import { buildListenBrainzUrls, parseListenBrainz } from './listenbrainz';
 import { parseRecentTracks } from './parse';
 import {
@@ -59,7 +60,12 @@ export async function getNowPlaying(opts: GetNowPlayingOptions): Promise<Track |
     return parseRecentTracks(await getJson(buildRequestUrl(opts), opts.signal));
   }
   const urls = buildListenBrainzUrls(opts);
-  const playing = parseListenBrainz(await getJson(urls.playingNow, opts.signal), true);
-  if (playing) return playing;
-  return parseListenBrainz(await getJson(urls.listens, opts.signal), false);
+  const track =
+    parseListenBrainz(await getJson(urls.playingNow, opts.signal), true) ??
+    parseListenBrainz(await getJson(urls.listens, opts.signal), false);
+  if (track && !track.artUrl && opts.artLookup !== false) {
+    const art = await lookupCoverArt(track.artist, track.title, track.album, opts.signal);
+    if (art) track.artUrl = art;
+  }
+  return track;
 }

@@ -4,7 +4,7 @@ import { OBSERVED_ATTRIBUTES, readConfig, type ElementConfig } from './config';
 import { renderSheet, renderTrigger, type Mode } from './render';
 import { STYLES } from './styles';
 
-const WATCH_ATTRS = new Set(['username', 'source', 'api-key', 'endpoint', 'interval']);
+const WATCH_ATTRS = new Set(['username', 'source', 'api-key', 'endpoint', 'interval', 'art-lookup']);
 const TICK_MS = 60_000;
 const SWIPE_CLOSE_PX = 80;
 
@@ -79,9 +79,9 @@ export function createNowPlayingClass(): CustomElementConstructor {
 
     private startWatch(): void {
       this.stopWatch();
-      const { username, source, apiKey, endpoint, interval } = this._config;
+      const { username, source, apiKey, endpoint, interval, artLookup } = this._config;
       this._stop = watchNowPlaying(
-        { username, source, apiKey, endpoint, interval },
+        { username, source, apiKey, endpoint, interval, artLookup },
         (track) => this.onTrack(track),
         // Not bubbling: a bubbling `error` would reach window.onerror and global error trackers.
         (err) => this.dispatchEvent(new CustomEvent('error', { detail: err })),
