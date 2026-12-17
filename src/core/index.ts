@@ -1,0 +1,11 @@
+export { getNowPlaying, buildRequestUrl, LASTFM_BASE } from './fetch';
+export { watchNowPlaying, MIN_INTERVAL, DEFAULT_INTERVAL, MAX_BACKOFF } from './watch';
+export { parseRecentTracks } from './parse';
+export { NowPlayingError } from './types';
+export type {
+  Track,
+  NowPlayingOptions,
+  GetNowPlayingOptions,
+  WatchOptions,
+  NowPlayingErrorKind,
+} from './types';
