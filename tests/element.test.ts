@@ -137,7 +137,7 @@ describe('<now-playing> desktop', () => {
     await flush();
     el.setAttribute('username', 'other');
     await flush();
-    expect(new URL(fetchMock.mock.calls.at(-1)![0] as string).searchParams.get('user')).toBe('other');
+    expect(new URL(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0] as string).searchParams.get('user')).toBe('other');
     await vi.advanceTimersByTimeAsync(30_000);
     expect(fetchMock.mock.calls.filter(([u]) => new URL(u as string).searchParams.get('user') === 'rj')).toHaveLength(1);
   });
