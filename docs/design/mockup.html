@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Now playing — placement</title>
+<style>
+  :root { --paper:#f2eee5; --paper2:#e8e2d5; --ink:#161616; --muted:#4a4740; --clay:#d9542b; --blue:#2340a8; --mustard:#e3a21a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#d8d3c8; font-family:Inter,system-ui,sans-serif; color:var(--ink); padding:24px; }
+  h1 { font-family:"Space Grotesk",system-ui,sans-serif; font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; font-size:14px; }
+  .controls { display:flex; flex-wrap:wrap; gap:18px; align-items:center; margin-bottom:20px; font-size:13px; }
+  .seg { display:inline-flex; border:1.5px solid var(--ink); }
+  .seg button { background:var(--paper); border:0; border-right:1.5px solid var(--ink); padding:6px 12px; font:inherit; cursor:pointer; }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--ink); color:var(--paper); }
+  .stage { display:flex; gap:32px; align-items:flex-start; flex-wrap:wrap; }
+  .cap { font-family:"Space Grotesk",system-ui,sans-serif; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+
+  /* fake site */
+  .site { background:var(--paper); position:relative; overflow:hidden; border:1.5px solid var(--ink); }
+  .site .hdr { display:flex; justify-content:space-between; padding:16px 22px; font-family:"Space Grotesk",system-ui,sans-serif; font-weight:600; border-bottom:1.5px solid var(--ink); }
+  .site .hdr span { font-weight:400; font-size:12px; letter-spacing:.15em; text-transform:uppercase; }
+  .site .hero { padding:34px 22px; }
+  .site .hero h2 { font-family:"Space Grotesk",system-ui,sans-serif; font-size:44px; line-height:1; margin:0 0 14px; letter-spacing:-.02em; }
+  .site .block { height:14px; background:var(--paper2); margin:8px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:24px; }
+  .grid div { height:120px; border:1.5px solid var(--ink); background:var(--paper2); }
+  .desktop { width:820px; height:560px; }
+  .phone { width:360px; height:700px; border-radius:28px; border-width:8px; border-color:#161616; }
+  .phone .hero h2 { font-size:34px; }
+  .phone .grid { grid-template-columns:1fr; }
+
+  /* widget pieces */
+  .art { background:linear-gradient(135deg,var(--blue),var(--mustard)); border:1.5px solid var(--ink); flex:none; }
+  .idle .art { filter:grayscale(1); }
+  .eq { display:inline-flex; gap:2px; align-items:flex-end; height:12px; }
+  .eq i { width:3px; background:var(--clay); animation:b .9s ease-in-out infinite; }
+  .eq i:nth-child(2){animation-delay:.2s} .eq i:nth-child(3){animation-delay:.4s}
+  @keyframes b { 0%,100%{height:3px} 50%{height:12px} }
+  .idle .eq { display:none; }
+  .lbl { font-family:"Space Grotesk",system-ui,sans-serif; font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .ttl { font-family:"Space Grotesk",system-ui,sans-serif; font-weight:600; }
+  .muted { color:var(--muted); }
+
+  /* desktop floating */
+  .float { position:absolute; right:20px; bottom:20px; transition:all .25s; }
+  .v-pill { display:inline-flex; align-items:center; gap:10px; border:1.5px solid var(--ink); border-radius:999px; padding:5px 14px 5px 6px; font-size:13px; background:var(--paper); box-shadow:3px 3px 0 var(--ink); }
+  .v-pill .art { width:24px; height:24px; border-radius:50%; border-width:1px; }
+  .v-card { display:flex; gap:14px; align-items:center; border:1.5px solid var(--ink); padding:12px; width:320px; background:var(--paper2); box-shadow:4px 4px 0 var(--ink); }
+  .v-card .art { width:64px; height:64px; }
+  .v-line { display:flex; align-items:center; gap:8px; font-family:"Space Grotesk",system-ui,sans-serif; font-size:11px; letter-spacing:.15em; text-transform:uppercase; background:var(--paper); border:1.5px solid var(--ink); padding:8px 12px; }
+
+  /* mobile sheet */
+  .scrim { position:absolute; inset:0; background:rgba(22,22,22,.35); opacity:0; pointer-events:none; transition:opacity .3s; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--paper); border-top:1.5px solid var(--ink); border-radius:16px 16px 0 0; transform:translateY(calc(100% - 58px)); transition:transform .35s cubic-bezier(.2,.8,.2,1); cursor:pointer; }
+  .sheet .grab { width:36px; height:4px; background:var(--ink); border-radius:2px; margin:8px auto 0; opacity:.5; }
+  .sheet .peek { display:flex; align-items:center; gap:10px; padding:8px 16px 14px; font-size:13px; }
+  .sheet .peek .art { width:26px; height:26px; border-width:1px; }
+  .sheet .full { padding:6px 20px 26px; display:flex; flex-direction:column; gap:14px; }
+  .sheet .full .art { width:100%; aspect-ratio:1; max-height:220px; }
+  .phone.open .sheet { transform:translateY(0); }
+  .phone.open .scrim { opacity:1; pointer-events:auto; }
+  .phone.open .peek { display:none; }
+  .closebtn { align-self:center; font-size:12px; border:1.5px solid var(--ink); padding:6px 14px; background:var(--paper); }
+  .hidden { display:none !important; }
+  /* mobile floating pill mode */
+  .mpill { position:absolute; right:14px; bottom:18px; cursor:pointer; z-index:2; transition:opacity .2s, transform .2s; }
+  .mpill .v-pill { max-width:300px; white-space:nowrap; }
+  .mpill .v-pill .t { overflow:hidden; text-overflow:ellipsis; }
+  .phone.m-pill .sheet, .phone.m-line .sheet { transform:translateY(100%); }
+  .phone.m-pill.open .sheet, .phone.m-line.open .sheet { transform:translateY(0); }
+  .phone.m-pill .peek, .phone.m-line .peek { display:none; }
+  .mpill .v-line { max-width:300px; white-space:nowrap; box-shadow:3px 3px 0 var(--ink); }
+  .mpill .v-line > span:last-child { overflow:hidden; text-overflow:ellipsis; }
+  .phone.m-bar .mpill { display:none; }
+  .phone.open .mpill { opacity:0; transform:scale(.9); pointer-events:none; }
+  .note { font-size:12px; color:var(--muted); max-width:360px; margin-top:8px; }
+</style></head>
+<body>
+<h1>Now playing: placement on kevinjanada.com</h1>
+<p class="sub">Desktop: floats bottom-right. Mobile: a bar peeking from the bottom, a floating pill, or a floating text line (both bottom-right). Tapping either slides the same sheet up. Use the toggles to compare.</p>
+
+<div class="controls">
+  <div>Mobile variant <span class="seg" id="segM"><button data-m="bar" class="on">Bar</button><button data-m="pill">Floating pill</button><button data-m="line">Floating line</button></span></div>
+  <div>Desktop variant <span class="seg" id="segV"><button data-v="pill">Pill</button><button data-v="card" class="on">Card</button><button data-v="line">Line</button></span></div>
+  <div>State <span class="seg" id="segS"><button data-s="playing" class="on">Now playing</button><button data-s="idle">Idle (last played)</button><button data-s="hide">Idle (hidden)</button></span></div>
+</div>
+
+<div class="stage">
+  <div>
+    <div class="cap">Desktop · 1280px+ (scaled)</div>
+    <div class="site desktop" id="desk">
+      <div class="hdr">Kevin Janada <span>Work · Blog · About</span></div>
+      <div class="hero"><h2>Software engineer<br>building for the web.</h2><div class="block" style="width:60%"></div><div class="block" style="width:45%"></div>
+        <div class="grid"><div></div><div></div></div></div>
+      <div class="float" id="float"></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Mobile · 375px</div>
+    <div class="site phone" id="phone">
+      <div class="hdr">KJ <span>Menu</span></div>
+      <div class="hero"><h2>Software engineer building for the web.</h2><div class="block" style="width:80%"></div><div class="block" style="width:60%"></div>
+        <div class="grid"><div></div></div></div>
+      <div class="mpill" id="mpill"></div>
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet" id="sheet">
+        <div class="grab"></div>
+        <div class="peek" id="peek"></div>
+        <div class="full" id="full"></div>
+      </div>
+    </div>
+    <p class="note">Tap the bar to open. Tap the dark area or "Close" to dismiss. On a real phone you could also swipe it down.</p>
+  </div>
+</div>
+
+<script>
+  let v = 'card', s = 'playing', m = 'bar';
+  const T = 'Midnight City', A = 'M83', AL = "Hurry Up, We're Dreaming";
+  const eq = '<span class="eq"><i></i><i></i><i></i></span>';
+  function status() { return s === 'playing' ? 'Now playing' : 'Last played · 2h ago'; }
+  function desktop() {
+    const f = document.getElementById('float');
+    f.className = 'float ' + (s !== 'playing' ? 'idle' : '');
+    if (s === 'hide') { f.innerHTML = ''; return; }
+    if (v === 'pill') f.innerHTML = `<span class="v-pill"><span class="art"></span>${eq}${s==='playing'?'':'<span class="muted">Last played</span>'}<b class="ttl">${T}</b><span class="muted">${A}</span></span>`;
+    if (v === 'card') f.innerHTML = `<div class="v-card"><span class="art"></span><div><div class="lbl" style="display:flex;gap:8px;align-items:center;margin-bottom:4px">${eq}${status()}</div><div class="ttl" style="font-size:18px">${T}</div><div class="muted" style="font-size:13px">${A} · ${AL}</div></div></div>`;
+    if (v === 'line') f.innerHTML = `<div class="v-line">${eq}<span>${s==='playing'?'Listening to':'Last played'} <b>${T}</b> — ${A}${s==='playing'?'':' · 2h ago'}</span></div>`;
+  }
+  function mobile() {
+    const p = document.getElementById('phone'), sh = document.getElementById('sheet');
+    p.classList.toggle('idle', s !== 'playing');
+    sh.classList.toggle('hidden', s === 'hide');
+    p.classList.toggle('m-bar', m === 'bar'); p.classList.toggle('m-pill', m === 'pill'); p.classList.toggle('m-line', m === 'line');
+    const mp = document.getElementById('mpill');
+    mp.classList.toggle('hidden', s === 'hide');
+    mp.innerHTML = m === 'line' ? `<div class="v-line">${eq}<span>${s==='playing'?'Listening to':'Last played'} <b>${T}</b> — ${A}${s==='playing'?'':' · 2h ago'}</span></div>` : `<span class="v-pill"><span class="art"></span>${eq}<b class="ttl t">${T}</b><span class="muted">${A}</span></span>`;
+    document.getElementById('peek').innerHTML = `<span class="art"></span>${eq}<span><b class="ttl">${T}</b> <span class="muted">— ${A}</span></span><span class="lbl" style="margin-left:auto">${s==='playing'?'Live':'2h ago'}</span>`;
+    document.getElementById('full').innerHTML = `<div class="lbl" style="display:flex;gap:8px;align-items:center">${eq}${status()}</div><span class="art"></span><div><div class="ttl" style="font-size:24px">${T}</div><div class="muted">${A} · ${AL}</div></div><div class="lbl">via Last.fm</div><button class="closebtn" id="close">Close</button>`;
+  }
+  function render() { desktop(); mobile(); }
+  document.getElementById('segV').onclick = e => { if (!e.target.dataset.v) return; v = e.target.dataset.v; [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target)); render(); };
+  document.getElementById('segS').onclick = e => { if (!e.target.dataset.s) return; s = e.target.dataset.s; [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target)); render(); };
+  document.getElementById('segM').onclick = e => { if (!e.target.dataset.m) return; m = e.target.dataset.m; [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target)); document.getElementById('phone').classList.remove('open'); render(); };
+  const phone = document.getElementById('phone');
+  document.getElementById('mpill').onclick = () => phone.classList.add('open');
+  document.getElementById('sheet').addEventListener('click', e => { if (e.target.id === 'close') { phone.classList.remove('open'); e.stopPropagation(); } else phone.classList.add('open'); });
+  document.getElementById('scrim').onclick = () => phone.classList.remove('open');
+  render();
+</script>
+</body></html>
