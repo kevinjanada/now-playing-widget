@@ -13,3 +13,9 @@ describe('server-side imports', () => {
     expect(mod).toHaveProperty('getNowPlaying');
   });
 });
+
+describe('react entry on the server', () => {
+  it('imports in node', async () => {
+    await expect(import('../src/react/index')).resolves.toHaveProperty('useNowPlaying');
+  });
+});
