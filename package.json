@@ -1,6 +1,6 @@
 {
   "name": "now-playing-widget",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Show what you're listening to (ListenBrainz or Last.fm) on any website: a zero-dependency web component, data core and React bindings.",
   "license": "MIT",
   "type": "module",
