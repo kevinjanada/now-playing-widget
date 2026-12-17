@@ -1,5 +1,5 @@
 import { getNowPlaying } from './fetch';
-import { NowPlayingError, type Track, type WatchOptions } from './types';
+import { NowPlayingError, resolveSource, type Track, type WatchOptions } from './types';
 
 export const MIN_INTERVAL = 10_000;
 export const DEFAULT_INTERVAL = 30_000;
@@ -116,10 +116,11 @@ export function watchNowPlaying(
   onUpdate: (track: Track | null) => void,
   onError?: (err: Error) => void,
 ): () => void {
-  const id = [opts.endpoint ?? '', opts.username, opts.apiKey ?? ''].join('|');
+  const source = resolveSource(opts);
+  const id = [source, opts.endpoint ?? '', opts.username, opts.apiKey ?? ''].join('|');
   let poller = pollers.get(id);
   if (!poller) {
-    poller = new Poller(id, { username: opts.username, apiKey: opts.apiKey, endpoint: opts.endpoint });
+    poller = new Poller(id, { username: opts.username, source, apiKey: opts.apiKey, endpoint: opts.endpoint });
     pollers.set(id, poller);
   }
   const sub: Subscriber = { interval: opts.interval ?? DEFAULT_INTERVAL, onUpdate, onError };

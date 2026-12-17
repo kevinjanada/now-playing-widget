@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderTrigger, statusLabel } from '../src/element/render';
+import { renderSheet, renderTrigger, statusLabel } from '../src/element/render';
 import { STYLES } from '../src/element/styles';
 import type { Track } from '../src/core/types';
 
@@ -11,6 +11,7 @@ const playing: Track = {
   artUrl: 'https://img.example/abc.jpg',
   url: 'https://www.last.fm/music/M83/_/Midnight+City',
   nowPlaying: true,
+  source: 'lastfm',
 };
 const idle: Track = { ...playing, nowPlaying: false, playedAt: new Date(now.getTime() - 2 * 3_600_000) };
 
@@ -94,7 +95,14 @@ describe('renderTrigger', () => {
     expect(a.getAttribute('href')).toBe(playing.url);
     expect(a.getAttribute('target')).toBe('_blank');
     expect(a.getAttribute('rel')).toContain('noopener');
-    expect(a.getAttribute('aria-label')).toBe('Now playing: Midnight City by M83 (opens Last.fm)');
+    expect(a.getAttribute('aria-label')).toBe('Now playing: Midnight City by M83 (opens in a new tab)');
+  });
+});
+
+describe('renderSheet', () => {
+  it('credits the source the data came from', () => {
+    expect(text(dom(renderSheet(playing, now)).querySelector('a.via'))).toBe('via Last.fm');
+    expect(text(dom(renderSheet({ ...playing, source: 'listenbrainz' }, now)).querySelector('a.via'))).toBe('via ListenBrainz');
   });
 });
 

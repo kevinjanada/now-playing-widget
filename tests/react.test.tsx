@@ -55,6 +55,13 @@ describe('useNowPlaying', () => {
     expect(result.current.track?.title).toBe('Midnight City');
   });
 
+  it('reads ListenBrainz without a key', async () => {
+    const { result } = renderHook(() => useNowPlaying({ username: 'rj', source: 'listenbrainz' }));
+    await tick();
+    expect(String(fetchMock.mock.calls[0][0])).toContain('api.listenbrainz.org/1/user/rj/playing-now');
+    expect(result.current.loading).toBe(false);
+  });
+
   it('unmount stops polling', async () => {
     const { unmount } = renderHook(() => useNowPlaying({ username: 'rj', apiKey: 'K' }));
     await tick();
@@ -94,6 +101,11 @@ describe('<NowPlaying>', () => {
     expect(el.getAttribute('breakpoint')).toBe('600');
     expect(el.hasAttribute('endpoint')).toBe(false);
     expect(el.outerHTML).not.toContain('undefined');
+  });
+
+  it('passes source through as an attribute', () => {
+    const { container } = render(<NowPlaying username="rj" source="listenbrainz" />);
+    expect(container.querySelector('now-playing')!.getAttribute('source')).toBe('listenbrainz');
   });
 
   it('className becomes the class attribute', () => {

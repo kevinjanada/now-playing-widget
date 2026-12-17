@@ -1,23 +1,33 @@
-/** A track as reported by Last.fm, normalised. */
+/** Where listening data comes from. */
+export type NowPlayingSource = 'listenbrainz' | 'lastfm';
+
+/** A track as reported by ListenBrainz or Last.fm, normalised. */
 export type Track = {
   title: string;
   artist: string;
   album?: string;
-  /** Largest available cover art; undefined if Last.fm only has its placeholder. */
+  /** Cover art URL; undefined when none is known. */
   artUrl?: string;
-  /** Last.fm track page. */
+  /** Link for the track: the original player (e.g. YouTube Music) or the service's page. */
   url: string;
   nowPlaying: boolean;
-  /** When the track was scrobbled; set only when `nowPlaying` is false. */
+  /** When the track was played; set only when `nowPlaying` is false. */
   playedAt?: Date;
+  /** Which service the data came from. */
+  source: NowPlayingSource;
 };
 
 export type NowPlayingOptions = {
-  /** Last.fm username. */
+  /** ListenBrainz or Last.fm username. */
   username: string;
-  /** Last.fm API key. Required unless `endpoint` is set. */
+  /**
+   * Data source. Defaults to 'lastfm' when `apiKey` is set, otherwise 'listenbrainz'
+   * (which needs no key).
+   */
+  source?: NowPlayingSource;
+  /** Last.fm API key. Required for Last.fm unless `endpoint` is set; unused by ListenBrainz. */
   apiKey?: string;
-  /** Replaces the Last.fm API base URL, e.g. a proxy that adds the API key. */
+  /** Replaces the service's API base URL, e.g. a proxy. */
   endpoint?: string;
 };
 
@@ -28,11 +38,11 @@ export type WatchOptions = NowPlayingOptions & {
   interval?: number;
 };
 
-export type NowPlayingErrorKind = 'config' | 'network' | 'http' | 'lastfm' | 'response';
+export type NowPlayingErrorKind = 'config' | 'network' | 'http' | 'lastfm' | 'listenbrainz' | 'response';
 
 export class NowPlayingError extends Error {
   readonly kind: NowPlayingErrorKind;
-  /** Last.fm error code (kind 'lastfm') or HTTP status (kind 'http'). */
+  /** Service error code (kinds 'lastfm' / 'listenbrainz') or HTTP status (kind 'http'). */
   readonly code?: number;
 
   constructor(kind: NowPlayingErrorKind, message: string, code?: number) {
@@ -41,4 +51,9 @@ export class NowPlayingError extends Error {
     this.kind = kind;
     this.code = code;
   }
+}
+
+/** The source used for these options: explicit, else Last.fm when an API key is given, else ListenBrainz. */
+export function resolveSource(opts: NowPlayingOptions): NowPlayingSource {
+  return opts.source ?? (opts.apiKey ? 'lastfm' : 'listenbrainz');
 }

@@ -1,13 +1,20 @@
+import { buildListenBrainzUrls, parseListenBrainz } from './listenbrainz';
 import { parseRecentTracks } from './parse';
-import { NowPlayingError, type GetNowPlayingOptions, type NowPlayingOptions, type Track } from './types';
+import {
+  NowPlayingError,
+  resolveSource,
+  type GetNowPlayingOptions,
+  type NowPlayingOptions,
+  type Track,
+} from './types';
 
 export const LASTFM_BASE = 'https://ws.audioscrobbler.com/2.0/';
 
-/** Builds the `user.getrecenttracks` request URL. Throws NowPlayingError('config') on bad options. */
+/** Builds the Last.fm `user.getrecenttracks` request URL. Throws NowPlayingError('config') on bad options. */
 export function buildRequestUrl(opts: NowPlayingOptions): string {
   if (!opts.username) throw new NowPlayingError('config', 'now-playing: `username` is required');
   if (!opts.apiKey && !opts.endpoint) {
-    throw new NowPlayingError('config', 'now-playing: `apiKey` is required unless `endpoint` is set');
+    throw new NowPlayingError('config', 'now-playing: Last.fm needs `apiKey` unless `endpoint` is set');
   }
   let url: URL;
   try {
@@ -24,13 +31,13 @@ export function buildRequestUrl(opts: NowPlayingOptions): string {
 }
 
 const isAbort = (e: unknown) => e instanceof Error && e.name === 'AbortError';
+const hasErrorField = (json: unknown) => typeof json === 'object' && json !== null && 'error' in json;
 
-/** Fetches the user's current (or most recent) track. Resolves null if they have no scrobbles. */
-export async function getNowPlaying(opts: GetNowPlayingOptions): Promise<Track | null> {
-  const url = buildRequestUrl(opts);
+/** GETs JSON. Service error bodies are returned for the parser; other failures throw NowPlayingError. */
+async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch(url, { signal: opts.signal });
+    res = await fetch(url, { signal });
   } catch (e) {
     if (isAbort(e)) throw e;
     throw new NowPlayingError('network', e instanceof Error ? e.message : 'Network error');
@@ -42,7 +49,17 @@ export async function getNowPlaying(opts: GetNowPlayingOptions): Promise<Track |
     if (isAbort(e)) throw e;
     throw new NowPlayingError('http', `HTTP ${res.status}`, res.status);
   }
-  const isLastfmError = typeof json === 'object' && json !== null && 'error' in json;
-  if (!res.ok && !isLastfmError) throw new NowPlayingError('http', `HTTP ${res.status}`, res.status);
-  return parseRecentTracks(json);
+  if (!res.ok && !hasErrorField(json)) throw new NowPlayingError('http', `HTTP ${res.status}`, res.status);
+  return json;
+}
+
+/** Fetches the user's current (or most recent) track. Resolves null if they have no listens. */
+export async function getNowPlaying(opts: GetNowPlayingOptions): Promise<Track | null> {
+  if (resolveSource(opts) === 'lastfm') {
+    return parseRecentTracks(await getJson(buildRequestUrl(opts), opts.signal));
+  }
+  const urls = buildListenBrainzUrls(opts);
+  const playing = parseListenBrainz(await getJson(urls.playingNow, opts.signal), true);
+  if (playing) return playing;
+  return parseListenBrainz(await getJson(urls.listens, opts.signal), false);
 }

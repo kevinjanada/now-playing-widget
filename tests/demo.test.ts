@@ -44,8 +44,19 @@ describe('demo page', () => {
     }
   });
 
-  it('has live-mode inputs', () => {
-    expect(doc.querySelector('input#lfm-user')).not.toBeNull();
-    expect(doc.querySelector('input#lfm-key')).not.toBeNull();
+  it('declares kevinjanada.com/now-playing-widget/ as its canonical address', () => {
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://kevinjanada.com/now-playing-widget/');
+  });
+
+  it('sample-data widgets read the Last.fm-shaped fixtures explicitly', () => {
+    for (const el of doc.querySelectorAll('now-playing[endpoint]')) expect(el.getAttribute('source')).toBe('lastfm');
+  });
+
+  it('has live-mode inputs with ListenBrainz as the default source', () => {
+    expect(doc.querySelector('input#live-user')).not.toBeNull();
+    expect(doc.querySelector('input#live-key')).not.toBeNull();
+    const source = doc.querySelector('select#live-source')!;
+    expect([...source.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual(['listenbrainz', 'lastfm']);
+    expect(source.querySelector('option[selected]')?.getAttribute('value')).toBe('listenbrainz');
   });
 });

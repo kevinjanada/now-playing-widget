@@ -1,0 +1,48 @@
+{
+ "payload": {
+  "count": 1,
+  "latest_listen_ts": 1797465600,
+  "listens": [
+   {
+    "inserted_at": 1797465605,
+    "listened_at": 1797465600,
+    "recording_msid": "deadbeef-0000-4000-8000-000000000006",
+    "track_metadata": {
+     "additional_info": {
+      "artist_names": [
+       "Daft Punk"
+      ],
+      "duration_ms": 243000,
+      "release_mbid": "a1b2c3d4-0000-4000-8000-000000000001",
+      "submission_client": "Web Scrobbler",
+      "submission_client_version": "3.10.0"
+     },
+     "artist_name": "Daft Punk",
+     "release_name": "Discovery",
+     "track_name": "Digital Love",
+     "mbid_mapping": {
+      "artist_mbids": [
+       "0f1e2d3c-0000-4000-8000-000000000002"
+      ],
+      "artists": [
+       {
+        "artist_credit_name": "Daft Punk",
+        "artist_mbid": "0f1e2d3c-0000-4000-8000-000000000002",
+        "join_phrase": ""
+       }
+      ],
+      "caa_id": 12345678901,
+      "caa_release_mbid": "c0ffee00-0000-4000-8000-000000000003",
+      "recording_mbid": "5eed5eed-0000-4000-8000-000000000004",
+      "recording_name": "Digital Love",
+      "release_group_mbid": "9a9a9a9a-0000-4000-8000-000000000005",
+      "release_mbid": "c0ffee00-0000-4000-8000-000000000003"
+     }
+    },
+    "user_name": "rj"
+   }
+  ],
+  "oldest_listen_ts": 1600000000,
+  "user_id": "rj"
+ }
+}

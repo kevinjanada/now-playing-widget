@@ -172,6 +172,14 @@ describe('watchNowPlaying', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('same username on different sources gets separate pollers', async () => {
+    watch({ source: 'lastfm' });
+    watch({ source: 'listenbrainz' });
+    await flush();
+    const hosts = fetchMock.mock.calls.map(([u]) => new URL(u as string).host);
+    expect(hosts).toEqual(expect.arrayContaining(['ws.audioscrobbler.com', 'api.listenbrainz.org']));
+  });
+
   it('late subscriber gets cached result without a new fetch', async () => {
     watch();
     await flush();
@@ -212,7 +220,7 @@ describe('watchNowPlaying', () => {
   it('config error is reported once and does not poll', async () => {
     const onUpdate = vi.fn();
     const onError = vi.fn();
-    stops.push(watchNowPlaying({ username: 'rj' }, onUpdate, onError));
+    stops.push(watchNowPlaying({ username: 'rj', source: 'lastfm' }, onUpdate, onError));
     await vi.advanceTimersByTimeAsync(120_000);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: 'config' }));
