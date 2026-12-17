@@ -77,6 +77,20 @@ describe('watchNowPlaying', () => {
     expect((onUpdate.mock.calls[1][0] as Track).nowPlaying).toBe(false);
   });
 
+  it('delivers the same track again when its cover art arrives on a later poll', async () => {
+    const noArt = JSON.parse(JSON.stringify(playing));
+    for (const img of noArt.recenttracks.track[0].image) img['#text'] = '';
+    body = noArt;
+    const { onUpdate } = watch();
+    await flush();
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    expect((onUpdate.mock.calls[0][0] as Track).artUrl).toBeUndefined();
+    body = playing;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+    expect((onUpdate.mock.calls[1][0] as Track).artUrl).toMatch(/^https:\/\/lastfm/);
+  });
+
   it('delivers the track again on recovery after an error, even if unchanged', async () => {
     const { onUpdate } = watch();
     await flush();
@@ -154,60 +168,16 @@ describe('watchNowPlaying', () => {
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: 'network' }));
   });
 
-  it('two subscribers same user share one poller', async () => {
+  it('each watcher polls on its own (no sharing)', async () => {
     const a = watch().onUpdate;
     const b = watch().onUpdate;
     await flush();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(a).toHaveBeenCalledTimes(1);
     expect(b).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('different users get separate pollers', async () => {
-    watch();
-    watch({ username: 'other' });
-    await flush();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('same username on different sources gets separate pollers', async () => {
-    watch({ source: 'lastfm' });
-    watch({ source: 'listenbrainz' });
-    await flush();
-    const hosts = fetchMock.mock.calls.map(([u]) => new URL(u as string).host);
-    expect(hosts).toEqual(expect.arrayContaining(['ws.audioscrobbler.com', 'api.listenbrainz.org']));
-  });
-
-  it('artLookup on and off get separate pollers', async () => {
-    watch({ artLookup: false });
-    watch({ artLookup: true });
-    await flush();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('late subscriber gets cached result without a new fetch', async () => {
-    watch();
-    await flush();
-    const late = watch().onUpdate;
-    await flush();
-    expect(late).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('stopping one of two subscribers keeps polling for the other', async () => {
-    const first = watch();
-    const second = watch();
-    await flush();
-    first.stop();
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(first.onUpdate).toHaveBeenCalledTimes(1);
-    expect(second.onUpdate).toHaveBeenCalledTimes(1);
-  });
-
-  it('stop() of last subscriber stops polling and aborts silently', async () => {
+  it('stop() stops polling and aborts silently', async () => {
     let signal: AbortSignal | undefined;
     fetchMock.mockImplementation((_u: string, init: RequestInit) => {
       signal = init.signal ?? undefined;
@@ -222,6 +192,16 @@ describe('watchNowPlaying', () => {
     expect(signal!.aborted).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('stop() removes the visibility listener', async () => {
+    const { stop } = watch();
+    await flush();
+    stop();
+    setHidden(true);
+    setHidden(false);
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('config error is reported once and does not poll', async () => {

@@ -5,132 +5,87 @@ export const MIN_INTERVAL = 10_000;
 export const DEFAULT_INTERVAL = 30_000;
 export const MAX_BACKOFF = 300_000;
 
-type Subscriber = {
-  interval: number;
-  onUpdate: (track: Track | null) => void;
-  onError?: (err: Error) => void;
-};
-
 const hasDocument = () => typeof document !== 'undefined';
 const isHidden = () => hasDocument() && document.visibilityState === 'hidden';
 const changeKey = (t: Track | null) =>
-  t ? [t.nowPlaying, t.title, t.artist, t.album ?? '', t.playedAt?.getTime() ?? ''].join('|') : 'null';
-
-const pollers = new Map<string, Poller>();
-
-class Poller {
-  private readonly subs = new Set<Subscriber>();
-  private result: { track: Track | null; key: string } | undefined;
-  private fatal: Error | undefined;
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private inFlight: AbortController | undefined;
-  private failures = 0;
-  private disposed = false;
-
-  constructor(
-    private readonly id: string,
-    private readonly opts: WatchOptions,
-  ) {}
-
-  add(sub: Subscriber): void {
-    this.subs.add(sub);
-    if (this.subs.size === 1) {
-      if (hasDocument()) document.addEventListener('visibilitychange', this.onVisibility);
-      void this.poll();
-      return;
-    }
-    const { result, fatal } = this;
-    if (result || fatal) {
-      queueMicrotask(() => {
-        if (!this.subs.has(sub)) return;
-        if (fatal) sub.onError?.(fatal);
-        else sub.onUpdate(result!.track);
-      });
-    }
-  }
-
-  remove(sub: Subscriber): void {
-    this.subs.delete(sub);
-    if (this.subs.size > 0) return;
-    this.disposed = true;
-    clearTimeout(this.timer);
-    this.inFlight?.abort();
-    if (hasDocument()) document.removeEventListener('visibilitychange', this.onVisibility);
-    pollers.delete(this.id);
-  }
-
-  private get interval(): number {
-    let min = Infinity;
-    for (const s of this.subs) min = Math.min(min, s.interval);
-    return Math.max(MIN_INTERVAL, Number.isFinite(min) ? min : DEFAULT_INTERVAL);
-  }
-
-  private readonly onVisibility = () => {
-    if (isHidden()) clearTimeout(this.timer);
-    else void this.poll();
-  };
-
-  private schedule(): void {
-    clearTimeout(this.timer);
-    if (this.disposed || this.fatal || isHidden()) return;
-    const delay = this.failures ? Math.min(this.interval * 2 ** this.failures, MAX_BACKOFF) : this.interval;
-    this.timer = setTimeout(() => void this.poll(), delay);
-  }
-
-  private async poll(): Promise<void> {
-    if (this.inFlight || this.disposed || this.fatal) return;
-    clearTimeout(this.timer);
-    const ctrl = new AbortController();
-    this.inFlight = ctrl;
-    try {
-      const track = await getNowPlaying({ ...this.opts, signal: ctrl.signal });
-      if (this.disposed) return;
-      const recovered = this.failures > 0;
-      this.failures = 0;
-      const key = changeKey(track);
-      // A recovery counts as a change, so subscribers can clear an error they are showing.
-      if (!this.result || this.result.key !== key || recovered) {
-        this.result = { track, key };
-        for (const s of [...this.subs]) s.onUpdate(track);
-      }
-    } catch (e) {
-      if (this.disposed || ctrl.signal.aborted) return;
-      const err = e instanceof Error ? e : new Error(String(e));
-      if (err instanceof NowPlayingError && err.kind === 'config') this.fatal = err;
-      else this.failures++;
-      for (const s of [...this.subs]) s.onError?.(err);
-    } finally {
-      if (this.inFlight === ctrl) this.inFlight = undefined;
-    }
-    this.schedule();
-  }
-}
+  t ? [t.nowPlaying, t.title, t.artist, t.album ?? '', t.playedAt?.getTime() ?? '', t.artUrl ?? ''].join('|') : 'null';
 
 /**
- * Polls Last.fm and calls `onUpdate` whenever the track (or its now-playing state) changes.
- * The first result is always delivered. Pauses while the page is hidden, backs off on errors,
- * and shares one poller between watchers of the same user. Returns a function that stops watching.
+ * Polls ListenBrainz (or Last.fm) and calls `onUpdate` whenever the track, its now-playing state
+ * or its cover art changes. The first result is always delivered. Pauses while the page is hidden
+ * and backs off on errors. Meant for one widget per page: every call polls on its own.
+ * Returns a function that stops watching.
  */
 export function watchNowPlaying(
   opts: WatchOptions,
   onUpdate: (track: Track | null) => void,
   onError?: (err: Error) => void,
 ): () => void {
-  const source = resolveSource(opts);
-  const artLookup = opts.artLookup !== false;
-  const id = [source, opts.endpoint ?? '', opts.username, opts.apiKey ?? '', artLookup].join('|');
-  let poller = pollers.get(id);
-  if (!poller) {
-    poller = new Poller(id, { username: opts.username, source, apiKey: opts.apiKey, endpoint: opts.endpoint, artLookup });
-    pollers.set(id, poller);
-  }
-  const sub: Subscriber = { interval: opts.interval ?? DEFAULT_INTERVAL, onUpdate, onError };
-  const p = poller;
-  p.add(sub);
+  const fetchOpts: WatchOptions = {
+    username: opts.username,
+    source: resolveSource(opts),
+    apiKey: opts.apiKey,
+    endpoint: opts.endpoint,
+    artLookup: opts.artLookup !== false,
+  };
+  const requested = Number.isFinite(opts.interval) ? opts.interval! : DEFAULT_INTERVAL;
+  const interval = Math.max(MIN_INTERVAL, requested);
+
+  let lastKey: string | undefined;
+  let fatal = false;
   let stopped = false;
+  let failures = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let inFlight: AbortController | undefined;
+
+  const schedule = () => {
+    clearTimeout(timer);
+    if (stopped || fatal || isHidden()) return;
+    const delay = failures ? Math.min(interval * 2 ** failures, MAX_BACKOFF) : interval;
+    timer = setTimeout(() => void poll(), delay);
+  };
+
+  const poll = async () => {
+    if (inFlight || stopped || fatal) return;
+    clearTimeout(timer);
+    const ctrl = new AbortController();
+    inFlight = ctrl;
+    try {
+      const track = await getNowPlaying({ ...fetchOpts, signal: ctrl.signal });
+      if (stopped) return;
+      const recovered = failures > 0;
+      failures = 0;
+      const key = changeKey(track);
+      // A recovery counts as a change, so the widget can clear an error it is showing.
+      if (key !== lastKey || recovered) {
+        lastKey = key;
+        onUpdate(track);
+      }
+    } catch (e) {
+      if (stopped || ctrl.signal.aborted) return;
+      const err = e instanceof Error ? e : new Error(String(e));
+      if (err instanceof NowPlayingError && err.kind === 'config') fatal = true;
+      else failures++;
+      onError?.(err);
+    } finally {
+      if (inFlight === ctrl) inFlight = undefined;
+    }
+    schedule();
+  };
+
+  const onVisibility = () => {
+    if (isHidden()) clearTimeout(timer);
+    else void poll();
+  };
+
+  if (hasDocument()) document.addEventListener('visibilitychange', onVisibility);
+  void poll();
+
   return () => {
     if (stopped) return;
     stopped = true;
-    p.remove(sub);
+    clearTimeout(timer);
+    inFlight?.abort();
+    if (hasDocument()) document.removeEventListener('visibilitychange', onVisibility);
   };
 }
