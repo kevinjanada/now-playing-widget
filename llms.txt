@@ -1,0 +1,25 @@
+# now-playing-widget
+
+> Zero-dependency web component (`<now-playing>`) plus a data core and React bindings that show a user's current or last-played track from Last.fm on any website (plain HTML, Astro, React, Next.js, Vue, Svelte).
+
+Install: `npm install now-playing-widget` or `<script type="module" src="https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js"></script>`.
+Minimal usage: `<now-playing username="YOUR_LASTFM_USERNAME" api-key="YOUR_LASTFM_API_KEY"></now-playing>`.
+
+## Docs
+
+- [Quick start](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#quick-start): copy-paste HTML snippet
+- [Setup](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#setup-lastfm-and-your-music-service): Last.fm account, API key, connecting YouTube Music / Spotify
+- [Framework recipes](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#framework-recipes): HTML, Astro, React, Next.js, Vue, Svelte, events
+- [Imports](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#imports): `now-playing-widget`, `now-playing-widget/core`, `now-playing-widget/react`, CDN
+- [Attributes](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#attributes): username, api-key, endpoint, variant, mobile-variant, idle, position, breakpoint, interval
+- [Events](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#events): change, error
+- [Core API](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#core-api): getNowPlaying, watchNowPlaying, Track, NowPlayingError
+- [CSS variables](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#css-variables) and [parts](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#parts): theming
+- [Security](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#security-the-api-key-and-proxies): API key visibility, proxy example
+- [Behaviour and limitations](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#behaviour-and-limitations)
+- [Troubleshooting](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#troubleshooting)
+
+## Optional
+
+- [Live demo](https://kevinjanada.github.io/now-playing-widget/)
+- [Design spec](https://github.com/kevinjanada/now-playing-widget/blob/main/docs/design/spec.md)

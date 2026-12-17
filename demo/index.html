@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>now-playing-widget: demo</title>
+  <meta name="description" content="Show what you're listening to (via Last.fm) on any website. Live demo of the now-playing-widget web component.">
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./now-playing-widget.js"></script>
+</head>
+<body>
+  <header>
+    <h1>now-playing-widget</h1>
+    <p>Show what you're listening to on any website, from your Last.fm scrobbles. Zero dependencies; works in plain HTML, Astro, React, Vue and Svelte.</p>
+    <pre><code>npm install now-playing-widget</code></pre>
+    <p><a href="https://github.com/kevinjanada/now-playing-widget">GitHub</a> · <a href="https://www.npmjs.com/package/now-playing-widget">npm</a> · <a href="https://github.com/kevinjanada/now-playing-widget#readme">Docs</a></p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Variants</h2>
+      <p class="hint">Sample data (no Last.fm account needed). Each variant shown while playing and when idle.</p>
+      <div class="grid">
+        <figure><figcaption>pill · playing</figcaption><now-playing username="demo" endpoint="./fixtures/playing.json" variant="pill" position="inline"></now-playing></figure>
+        <figure><figcaption>pill · idle</figcaption><now-playing username="demo" endpoint="./fixtures/idle.json" variant="pill" position="inline"></now-playing></figure>
+        <figure><figcaption>card · playing</figcaption><now-playing username="demo" endpoint="./fixtures/playing.json" variant="card" position="inline"></now-playing></figure>
+        <figure><figcaption>card · idle</figcaption><now-playing username="demo" endpoint="./fixtures/idle.json" variant="card" position="inline"></now-playing></figure>
+        <figure><figcaption>line · playing</figcaption><now-playing username="demo" endpoint="./fixtures/playing.json" variant="line" position="inline"></now-playing></figure>
+        <figure><figcaption>line · idle</figcaption><now-playing username="demo" endpoint="./fixtures/idle.json" variant="line" position="inline"></now-playing></figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Try it</h2>
+      <p class="hint">These controls drive the floating widget in the corner. Narrow the window below 768px (or open this page on a phone) to see the mobile version; tap it to open the sheet.</p>
+      <div class="controls">
+        <label>variant
+          <select data-attr="variant"><option value="pill">pill</option><option value="card" selected>card</option><option value="line">line</option></select>
+        </label>
+        <label>mobile-variant
+          <select data-attr="mobile-variant"><option value="bar" selected>bar</option><option value="pill">pill</option><option value="line">line</option></select>
+        </label>
+        <label>idle
+          <select data-attr="idle"><option value="last-played" selected>last-played</option><option value="hide">hide</option></select>
+        </label>
+        <label>position
+          <select data-attr="position"><option value="bottom-right" selected>bottom-right</option><option value="bottom-left">bottom-left</option></select>
+        </label>
+        <label>data
+          <select id="sample"><option value="./fixtures/playing.json" selected>sample: playing</option><option value="./fixtures/idle.json">sample: idle</option></select>
+        </label>
+      </div>
+
+      <h3>Use your own Last.fm</h3>
+      <form id="live" class="controls">
+        <label>username <input id="lfm-user" autocomplete="off" placeholder="YOUR_LASTFM_USERNAME"></label>
+        <label>API key <input id="lfm-key" autocomplete="off" placeholder="YOUR_LASTFM_API_KEY"></label>
+        <button type="submit">Show my music</button>
+      </form>
+      <p class="hint">Your key stays in this page; requests go straight from your browser to Last.fm. <a href="https://www.last.fm/api/account/create">Get an API key</a>.</p>
+
+      <h3>Snippet</h3>
+      <pre><code id="snippet"></code></pre>
+    </section>
+  </main>
+
+  <now-playing id="floating" username="demo" endpoint="./fixtures/playing.json" variant="card" mobile-variant="bar"></now-playing>
+
+  <script type="module">
+    const el = document.getElementById('floating');
+    const snippet = document.getElementById('snippet');
+    const ORDER = ['username', 'api-key', 'endpoint', 'variant', 'mobile-variant', 'idle', 'position'];
+    const DEFAULTS = { idle: 'last-played', position: 'bottom-right' };
+
+    function updateSnippet() {
+      const attrs = ORDER.filter((a) => el.hasAttribute(a) && DEFAULTS[a] !== el.getAttribute(a))
+        .map((a) => {
+          let v = el.getAttribute(a);
+          if (a === 'username' && v === 'demo') v = 'YOUR_LASTFM_USERNAME';
+          if (a === 'api-key') v = 'YOUR_LASTFM_API_KEY';
+          return a === 'endpoint' ? null : `  ${a}="${v}"`;
+        })
+        .filter(Boolean);
+      if (!el.hasAttribute('api-key')) attrs.splice(1, 0, '  api-key="YOUR_LASTFM_API_KEY"');
+      snippet.textContent =
+        '<script type="module" src="https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js"></' + 'script>\n' +
+        `<now-playing\n${attrs.join('\n')}>\n</now-playing>`;
+    }
+
+    for (const select of document.querySelectorAll('select[data-attr]')) {
+      select.addEventListener('change', () => {
+        el.setAttribute(select.dataset.attr, select.value);
+        updateSnippet();
+      });
+    }
+    document.getElementById('sample').addEventListener('change', (e) => {
+      el.removeAttribute('api-key');
+      el.setAttribute('username', 'demo');
+      el.setAttribute('endpoint', e.target.value);
+      updateSnippet();
+    });
+    document.getElementById('live').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = document.getElementById('lfm-user').value.trim();
+      const key = document.getElementById('lfm-key').value.trim();
+      if (!user || !key) return;
+      el.removeAttribute('endpoint');
+      el.setAttribute('api-key', key);
+      el.setAttribute('username', user);
+      updateSnippet();
+    });
+    el.addEventListener('error', (e) => console.warn('now-playing error:', e.detail));
+    updateSnippet();
+  </script>
+</body>
+</html>
