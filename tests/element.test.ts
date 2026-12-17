@@ -144,15 +144,6 @@ describe('<now-playing> desktop', () => {
     expect(fetchMock.mock.calls.filter(([u]) => new URL(u as string).searchParams.get('user') === 'rj')).toHaveLength(1);
   });
 
-  it('two elements same user → one request per interval', async () => {
-    mount();
-    mount({ variant: 'card' });
-    await flush();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
   it('cover art that fails to load falls back to the placeholder tile, and stays so', async () => {
     const onError = vi.fn();
     const el = mount({ variant: 'card' });

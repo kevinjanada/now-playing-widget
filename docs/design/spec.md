@@ -88,7 +88,7 @@ watchNowPlaying(
 
 - `getNowPlaying` calls `user.getrecenttracks` with `limit=1&format=json` and returns the first track, or `null` if the user has no scrobbles.
 - `endpoint` replaces the Last.fm base URL, for a proxy. When `endpoint` is set, `apiKey` is optional (the proxy adds it). The proxy must accept the same query parameters and return the same JSON.
-- `watchNowPlaying` fetches right away, then polls on `interval` while `document.visibilityState === 'visible'`. It pauses when the tab is hidden and fetches right away when the tab becomes visible again. It never has two requests in flight. It only calls `onUpdate` when the track or the `nowPlaying` flag actually changes. On errors it keeps the last known track, calls `onError`, and backs off (doubling the interval up to 5 min) until a request succeeds. Several watchers with the same username and endpoint on one page share a single poller.
+- `watchNowPlaying` fetches right away, then polls on `interval` while `document.visibilityState === 'visible'`. It pauses when the tab is hidden and fetches right away when the tab becomes visible again. It never has two requests in flight. It only calls `onUpdate` when the track, the `nowPlaying` flag or the cover art actually changes. On errors it keeps the last known track, calls `onError`, and backs off (doubling the interval up to 5 min) until a request succeeds. The widget is meant to appear once per page; each watcher polls on its own.
 - Errors: Last.fm returns errors as JSON `{ error, message }`, sometimes with HTTP 200. Turn these into an `Error` carrying the Last.fm error code.
 
 ## The `<now-playing>` element
@@ -159,7 +159,7 @@ Defaults are neutral: system font, white/near-black, a blue accent, light and da
 
 - New public GitHub repo, MIT licence.
 - TypeScript, built with tsup (ESM + `.d.ts`; plus the CDN bundle). pnpm.
-- Tests with Vitest + happy-dom: response parsing (now playing, idle, no scrobbles, placeholder art, Last.fm error-in-200), watcher behaviour (visibility pause/resume, dedupe, backoff, change-only callbacks, shared poller), element rendering per variant/state, and the mobile sheet's open/close and focus handling.
+- Tests with Vitest + happy-dom: response parsing (now playing, idle, no scrobbles, placeholder art, Last.fm error-in-200), watcher behaviour (visibility pause/resume, dedupe, backoff, change-only callbacks), element rendering per variant/state, and the mobile sheet's open/close and focus handling.
 - A `demo/` page (all variants and states with a mock data mode, plus a live mode for a real username) deployed to GitHub Pages, so people can try it before installing.
 - Releases: publish to npm from GitHub Actions on version tag, with npm provenance.
   - **Manual step for Kevin** *(builder-check call)*: set up npm trusted publishing for the repo (preferred), or add an `NPM_TOKEN` secret.
@@ -217,7 +217,7 @@ Also ship an `llms.txt` at the repo root: a short index pointing to the README s
 
 ## Left to the builder
 
-- Internal file layout, rendering approach inside the element, and how the shared poller is keyed.
+- Internal file layout, and rendering approach inside the element.
 - Exact pixel sizes and animation timings, within the mockups' spirit (`.superpowers/brainstorm/*/content/placement-v3.html` in the kevinjanada.com repo).
 - Swipe-to-close implementation details.
 - The default neutral palette values.

@@ -272,7 +272,7 @@ React props use camelCase: `username`, `source`, `apiKey`, `endpoint`, `variant`
 
 | Event | `detail` | When |
 |---|---|---|
-| `change` | `Track \| null` | The track or its now-playing state changed (including the first result). `null` means the user has no listens yet. |
+| `change` | `Track \| null` | The track, its now-playing state or its cover art changed (including the first result). `null` means the user has no listens yet. |
 | `error` | `NowPlayingError` (or `Error`) | A request failed or the configuration is invalid. The widget keeps showing the last known track. |
 
 `change` bubbles; `error` is fired on the element only (it doesn't bubble, so it never reaches `window.onerror` or error trackers like Sentry). Listen on the element itself. The element's `track` property holds the last received `Track | null`. After a failed request, the next successful one fires `change` again even if the track is the same, so you can clear an error message you're showing.
@@ -309,7 +309,7 @@ const track: Track | null = await getNowPlaying({
   // signal: abortController.signal,                  // optional
 });
 
-// Poll. Calls onUpdate only when the track changes. Returns a stop function.
+// Poll. Calls onUpdate only when the track, its now-playing state or its cover art changes. Returns a stop function.
 const options: WatchOptions = { username: 'YOUR_LISTENBRAINZ_USERNAME', interval: 30_000 };
 const stop = watchNowPlaying(
   options,
@@ -443,7 +443,7 @@ export default {
 
 ## Behaviour and limitations
 
-- **Polling:** the widget checks for a new track every `interval` (30 s by default) **only while the tab is visible**, and checks right away when the visitor comes back. Several widgets for the same user on one page share one request. With ListenBrainz, a check is one request while something is playing and two when nothing is ("playing now", then the latest listen).
+- **Polling:** the widget checks for a new track every `interval` (30 s by default) **only while the tab is visible**, and checks right away when the visitor comes back. Use one widget per page: each widget polls on its own. With ListenBrainz, a check is one request while something is playing and two when nothing is ("playing now", then the latest listen).
 - **Errors:** on failure it keeps showing the last known track and retries with backoff (doubling the interval, up to 5 minutes).
 - **Delay:** expect up to about a minute between pressing play and the widget updating (scrobbler delay plus polling).
 - **Pausing isn't instant:** neither service has a "paused" state. After you pause or stop, "now playing" clears when the service expires it: ListenBrainz after about the track's length, Last.fm usually within a few minutes.
