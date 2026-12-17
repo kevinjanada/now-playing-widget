@@ -108,6 +108,11 @@ describe('<NowPlaying>', () => {
     expect(container.querySelector('now-playing')!.getAttribute('source')).toBe('listenbrainz');
   });
 
+  it('artLookup={false} becomes art-lookup="off"', () => {
+    const { container } = render(<NowPlaying username="rj" artLookup={false} />);
+    expect(container.querySelector('now-playing')!.getAttribute('art-lookup')).toBe('off');
+  });
+
   it('className becomes the class attribute', () => {
     const { container } = render(<NowPlaying username="rj" apiKey="K" className="np-footer" />);
     expect(container.querySelector('now-playing')!.getAttribute('class')).toBe('np-footer');

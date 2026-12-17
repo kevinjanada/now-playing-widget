@@ -180,6 +180,13 @@ describe('watchNowPlaying', () => {
     expect(hosts).toEqual(expect.arrayContaining(['ws.audioscrobbler.com', 'api.listenbrainz.org']));
   });
 
+  it('artLookup on and off get separate pollers', async () => {
+    watch({ artLookup: false });
+    watch({ artLookup: true });
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('late subscriber gets cached result without a new fetch', async () => {
     watch();
     await flush();

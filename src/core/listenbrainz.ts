@@ -1,3 +1,4 @@
+import { youtubeThumbnail } from './artwork';
 import { NowPlayingError, type NowPlayingOptions, type Track } from './types';
 
 export const LISTENBRAINZ_BASE = 'https://api.listenbrainz.org/1/';
@@ -73,7 +74,7 @@ export function parseListenBrainz(json: unknown, nowPlaying: boolean): Track | n
   };
   const album = str(meta.release_name);
   if (album) track.album = album;
-  const art = coverArt(meta);
+  const art = (origin && youtubeThumbnail(origin)) || coverArt(meta);
   if (art) track.artUrl = art;
   if (!nowPlaying && typeof listen.listened_at === 'number') track.playedAt = new Date(listen.listened_at * 1000);
   return track;

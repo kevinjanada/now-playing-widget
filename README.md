@@ -1,6 +1,6 @@
 # now-playing-widget
 
-Show what you're listening to on any website. `now-playing-widget` reads your listening history from [ListenBrainz](https://listenbrainz.org) (free, no API key) or [Last.fm](https://www.last.fm) and renders a small "now playing" widget: a pill, a card or a line of text, with a slide-up sheet on mobile. It works with any music service a scrobbler can track (YouTube Music, Spotify, Apple Music, Tidal…), has zero dependencies (about 8 KB gzipped), and works in plain HTML, Astro, React, Vue, Svelte and Next.js. There's also a data-only API if you want to build your own UI.
+Show what you're listening to on any website. `now-playing-widget` reads your listening history from [ListenBrainz](https://listenbrainz.org) (free, no API key) or [Last.fm](https://www.last.fm) and renders a small "now playing" widget: a pill, a card or a line of text, with a slide-up sheet on mobile. It works with any music service a scrobbler can track (YouTube Music, Spotify, Apple Music, Tidal…), has zero dependencies (under 9 KB gzipped), and works in plain HTML, Astro, React, Vue, Svelte and Next.js. There's also a data-only API if you want to build your own UI.
 
 ![The pill, card and line variants, each shown playing and idle](https://raw.githubusercontent.com/kevinjanada/now-playing-widget/main/docs/screenshot.png)
 
@@ -264,8 +264,9 @@ el?.addEventListener('error', (e) => {
 | `position` | `bottom-right` \| `bottom-left` \| `inline` | `bottom-right` | Float in a corner, or render in normal page flow. On mobile the `bar` is pinned to the bottom of the screen unless `inline`. |
 | `breakpoint` | number (px) | `768` | Below this viewport width the mobile look is used. |
 | `interval` | number (ms) | `30000` | How often to check for a new track. Minimum `10000`. |
+| `art-lookup` | `musicbrainz` \| `off` | `musicbrainz` | ListenBrainz only: when a track has no cover, look it up in MusicBrainz (see [Cover art](#behaviour-and-limitations)). `off` makes no requests besides ListenBrainz. |
 
-React props use camelCase: `username`, `source`, `apiKey`, `endpoint`, `variant`, `mobileVariant`, `idle`, `position`, `breakpoint`, `interval`, plus `onChange`, `onError`, `className` and `style`.
+React props use camelCase: `username`, `source`, `apiKey`, `endpoint`, `variant`, `mobileVariant`, `idle`, `position`, `breakpoint`, `interval`, `artLookup` (boolean), plus `onChange`, `onError`, `className` and `style`.
 
 ### Events
 
@@ -447,7 +448,13 @@ export default {
 - **Delay:** expect up to about a minute between pressing play and the widget updating (scrobbler delay plus polling).
 - **Pausing isn't instant:** neither service has a "paused" state. After you pause or stop, "now playing" clears when the service expires it: ListenBrainz after about the track's length, Last.fm usually within a few minutes.
 - **Phones:** listening on your phone only shows up if a scrobbler app is set up there.
-- **Cover art:** ListenBrainz art comes from the [Cover Art Archive](https://coverartarchive.org) and only exists when the track was matched to a MusicBrainz release, so some tracks (often YouTube uploads) have none. When there's no cover (or it fails to load), a ♪ tile is shown instead.
+- **Cover art (ListenBrainz):** ListenBrainz doesn't store cover images, and "playing now" entries carry no release information, so the widget finds a cover itself, in this order:
+  1. **YouTube thumbnail** when the scrobbler reports a YouTube / YouTube Music song address (`…/watch?v=…`). This is the exact art the player shows. Playing from a playlist page reports the playlist instead, so this step is skipped.
+  2. **The listen's own release** in the [Cover Art Archive](https://coverartarchive.org), once ListenBrainz has matched it to MusicBrainz (usually only for "last played").
+  3. **A MusicBrainz search** for the exact artist and title (case, accents and punctuation ignored), using the release group's cover from the Cover Art Archive. One request per new song per visitor, cached; it prefers the release named like the album, then official non-compilation releases. Turn it off with `art-lookup="off"`.
+  4. Otherwise a ♪ tile (also used when an image fails to load). Tracks that exist only on YouTube usually end up here.
+
+  MusicBrainz search is sometimes busy; the widget then shows ♪ and tries again a minute later. In Node (using `/core` on a server), MusicBrainz rejects requests that don't identify the app, so the lookup finds nothing there; pass `artLookup: false` to skip it.
 - **Links:** with ListenBrainz, the widget links to the track on your player (e.g. YouTube Music) when the scrobbler reports it, otherwise to your ListenBrainz profile. With Last.fm, it links to the Last.fm track page.
 - **Accessibility:** the mobile sheet is a modal dialog (focus is moved in, kept inside, and returned on close; Escape closes it). New tracks are announced politely to screen readers. Animations are turned off when the visitor prefers reduced motion.
 - **Server rendering:** the widget renders in the browser; on the server only the empty `<now-playing>` tag is output.

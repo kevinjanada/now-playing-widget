@@ -7,17 +7,17 @@ export type NowPlayingState = { track: Track | null; error: Error | null; loadin
 
 /** Polls Last.fm for the user's current track. Safe to import on the server. */
 export function useNowPlaying(opts: WatchOptions): NowPlayingState {
-  const { username, source, apiKey, endpoint, interval } = opts;
+  const { username, source, apiKey, endpoint, interval, artLookup } = opts;
   const [state, setState] = useState<NowPlayingState>({ track: null, error: null, loading: true });
 
   useEffect(() => {
     setState((s) => (s.loading && !s.track && !s.error ? s : { track: null, error: null, loading: true }));
     return watchNowPlaying(
-      { username, source, apiKey, endpoint, interval },
+      { username, source, apiKey, endpoint, interval, artLookup },
       (track) => setState({ track, error: null, loading: false }),
       (error) => setState((s) => ({ ...s, error, loading: false })),
     );
-  }, [username, source, apiKey, endpoint, interval]);
+  }, [username, source, apiKey, endpoint, interval, artLookup]);
 
   return state;
 }
@@ -33,6 +33,8 @@ export type NowPlayingProps = {
   position?: Position;
   breakpoint?: number;
   interval?: number;
+  /** ListenBrainz: look up missing covers in MusicBrainz. Default true. */
+  artLookup?: boolean;
   onChange?: (track: Track | null) => void;
   onError?: (err: Error) => void;
   className?: string;
@@ -88,6 +90,7 @@ export function NowPlaying(props: NowPlayingProps): ReactElement {
   }
   // React 18 passes unknown props to custom elements as attributes verbatim (`classname`), so it needs `class`.
   const classProp = Number(version.split('.')[0]) >= 19 ? 'className' : 'class';
+  if (props.artLookup === false) attrs['art-lookup'] = 'off';
   if (props.className !== undefined) attrs[classProp] = props.className;
   return createElement('now-playing', { ref, style: props.style, ...attrs });
 }

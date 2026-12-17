@@ -39,7 +39,7 @@ kevinjanada.com is the first consumer and the real-world test, but the package i
 ## Constraints
 
 - Zero runtime dependencies.
-- Size target: under 8 KB min+gzip for the element and core together.
+- Size target: under 9 KB min+gzip for the element and core together (raised from 8 KB for the cover-art lookup).
 - Runs in the browser and calls `https://ws.audioscrobbler.com/2.0/` directly. The Last.fm API key is visible in the page. That's acceptable because only read-only methods are used and the shared secret is never needed. The README must say this plainly and document the `endpoint` option for people who want a proxy.
 - kevinjanada.com is a static Astro site (nginx, no server code; React islands are available; no CSP today). The integration there must work with no backend.
 - Accessible: keyboard-operable mobile sheet, sensible accessible names, and respect for `prefers-reduced-motion` (no equalizer animation and no slide animation when it's set).
@@ -233,3 +233,7 @@ New Last.fm API keys now require a paid Last.fm Pro subscription, which breaks t
 - The track link is the scrobbler's `origin_url` (e.g. YouTube Music) when it's http(s), else the user's ListenBrainz profile.
 - New error kind `listenbrainz` (code = ListenBrainz error code, e.g. 404 unknown user). `Track` gains `source`.
 - On mobile, the `bar` honours `position="inline"` (it stays in page flow); otherwise it is pinned to the bottom of the screen.
+
+## Amendment (2026-12-17): cover art for ListenBrainz
+
+ListenBrainz listens carry no image, and "playing now" carries no MusicBrainz ids, so tracks showed the ♪ tile while playing. Order of cover sources for ListenBrainz: YouTube thumbnail from `origin_url` (`watch?v=` / `youtu.be`, `i.ytimg.com/vi/{id}/mqdefault.jpg`) → the listen's Cover Art Archive release → MusicBrainz recording search with exact normalised artist + title and score ≥ 90, release-group cover, cached per track (errors retried after 60 s) → ♪. `art-lookup="off"` / `artLookup: false` disables the search.

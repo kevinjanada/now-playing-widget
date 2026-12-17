@@ -9,12 +9,12 @@ import unmapped from './fixtures/lb-listens-unmapped.json';
 import notFound from './fixtures/lb-404.json';
 
 describe('parseListenBrainz', () => {
-  it('playing-now listen → nowPlaying track linking to its origin', () => {
+  it('playing-now listen → nowPlaying track linking to its origin, YouTube thumbnail first', () => {
     expect(parseListenBrainz(playingNow, true)).toEqual({
       title: 'Midnight City',
       artist: 'M83',
       album: "Hurry Up, We're Dreaming",
-      artUrl: 'https://coverartarchive.org/release/a1b2c3d4-0000-4000-8000-000000000001/front-250',
+      artUrl: 'https://i.ytimg.com/vi/dX3k_QDnzHE/mqdefault.jpg',
       url: 'https://music.youtube.com/watch?v=dX3k_QDnzHE',
       nowPlaying: true,
       source: 'listenbrainz',
