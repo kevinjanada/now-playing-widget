@@ -24,8 +24,11 @@ export function youtubeThumbnail(pageUrl: string): string | undefined {
 }
 
 const MB_SEARCH = 'https://musicbrainz.org/ws/2/recording';
+const CAA = 'https://coverartarchive.org/release-group/';
 const MIN_SCORE = 90;
-const RETRY_AFTER_ERROR = 60_000;
+/** Release groups checked in the Cover Art Archive per song, best-ranked first. */
+const MAX_COVER_CHECKS = 3;
+const RETRY_AFTER_ERROR = 30_000;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -64,6 +67,28 @@ function releaseRank(rel: Obj, album: string): number {
   return rank;
 }
 
+/** True if the Cover Art Archive has a front cover for the release group; throws on server/network errors. */
+async function hasFrontCover(rg: string, signal?: AbortSignal): Promise<boolean> {
+  const res = await fetch(CAA + rg, { signal });
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`Cover Art Archive HTTP ${res.status}`);
+  const json: unknown = await res.json();
+  return isObj(json) && Array.isArray(json.images) && json.images.some((i) => isObj(i) && i.front === true);
+}
+
+/**
+ * Exact title match, or a version of it ("Title -Album Ver.-", "Title (Remastered)")
+ * on a release named like the album. Returns the releases that qualify.
+ */
+function matchingReleases(rec: Obj, title: string, album: string): Obj[] {
+  const releases = Array.isArray(rec.releases) ? rec.releases.filter(isObj) : [];
+  const recTitle = norm(str(rec.title));
+  const want = norm(title);
+  if (recTitle === want) return releases;
+  if (album && want && recTitle.startsWith(want + ' ')) return releases.filter((r) => norm(str(r.title)) === norm(album));
+  return [];
+}
+
 async function search(artist: string, title: string, album: string, signal?: AbortSignal): Promise<string | undefined> {
   const url = new URL(MB_SEARCH);
   url.searchParams.set('query', `recording:${quote(title)} AND artist:${quote(artist)}`);
@@ -76,21 +101,24 @@ async function search(artist: string, title: string, album: string, signal?: Abo
   const releases: Obj[] = [];
   for (const rec of recordings) {
     const score = typeof rec.score === 'number' ? rec.score : 0;
-    if (score < MIN_SCORE || norm(str(rec.title)) !== norm(title) || norm(artistCredit(rec)) !== norm(artist)) continue;
-    if (Array.isArray(rec.releases)) releases.push(...rec.releases.filter(isObj));
+    if (score < MIN_SCORE || norm(artistCredit(rec)) !== norm(artist)) continue;
+    releases.push(...matchingReleases(rec, title, album));
   }
   releases.sort((a, b) => releaseRank(a, album) - releaseRank(b, album));
-  for (const rel of releases) {
-    const rg = isObj(rel['release-group']) ? str(rel['release-group'].id) : '';
-    if (UUID.test(rg)) return `https://coverartarchive.org/release-group/${rg}/front-250`;
+  const groups = [...new Set(releases.map((r) => (isObj(r['release-group']) ? str(r['release-group'].id) : '')))].filter((id) =>
+    UUID.test(id),
+  );
+  for (const rg of groups.slice(0, MAX_COVER_CHECKS)) {
+    if (await hasFrontCover(rg, signal)) return `${CAA}${rg}/front-250`;
   }
   return undefined;
 }
 
 /**
- * Looks a track up in MusicBrainz (exact artist + title match only) and returns its
- * Cover Art Archive front cover, or undefined. Never throws, except to pass an abort through.
- * Results are cached per track; errors are retried after a minute.
+ * Looks a track up in MusicBrainz (exact artist + title match, or a version of the title on a
+ * release named like the album) and returns the front cover of the best-ranked release group
+ * that has one in the Cover Art Archive, or undefined. Never throws, except to pass an abort through.
+ * Results are cached per track; errors are retried after 30 s.
  */
 export async function lookupCoverArt(artist: string, title: string, album = '', signal?: AbortSignal): Promise<string | undefined> {
   if (!artist || !title) return undefined;
