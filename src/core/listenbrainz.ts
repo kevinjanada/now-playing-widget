@@ -1,21 +1,8 @@
-import { youtubeThumbnail } from './artwork';
+import { youtubeThumbnail } from './art/youtube';
 import { NowPlayingError, type NowPlayingOptions, type Track } from './types';
+import { isHttpUrl, isObj, str, UUID, type Obj } from './util';
 
 export const LISTENBRAINZ_BASE = 'https://api.listenbrainz.org/1/';
-
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isHttpUrl(u: string): boolean {
-  try {
-    const { protocol } = new URL(u);
-    return protocol === 'http:' || protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
 
 function coverArt(meta: Obj): string | undefined {
   const mapping = isObj(meta.mbid_mapping) ? meta.mbid_mapping : {};

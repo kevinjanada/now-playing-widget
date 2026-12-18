@@ -105,7 +105,7 @@ Attributes:
 | `position` | `bottom-right` \| `bottom-left` \| `inline` | `bottom-right` | `inline` = render in normal document flow, without floating. See "Position on mobile" |
 | `breakpoint` | px number | `768` | below this width, mobile behaviour applies |
 | `interval` | ms | `30000` | poll interval |
-| `art-lookup` | `musicbrainz` \| `off` | `musicbrainz` | MusicBrainz cover lookup |
+| `art-lookup` | `on` \| `off` | `on` | Cover lookup (iTunes, then MusicBrainz) |
 
 Events: `change` (`detail: Track | null`) fires when the track changes; `error` (`detail: Error`).
 
@@ -224,7 +224,7 @@ Also ship an `llms.txt` at the repo root: a short index pointing to the README s
 
 ## Cover art
 
-ListenBrainz listens carry no image, and "playing now" carries no MusicBrainz ids. Order of cover sources: YouTube thumbnail from `origin_url` (`watch?v=` / `youtu.be`, `i.ytimg.com/vi/{id}/mqdefault.jpg`) → the listen's Cover Art Archive release (`caa_release_mbid` + `caa_id`, else `release_mbid` → `front-250`; ids must be UUIDs) → MusicBrainz recording search with exact normalised artist + title and score ≥ 90, release-group cover, cached per track (errors retried after 30 s) → ♪. `art-lookup="off"` / `artLookup: false` disables the search.
+ListenBrainz listens carry no image, and "playing now" carries no MusicBrainz ids. Order of cover sources: YouTube thumbnail from `origin_url` (`watch?v=` / `youtu.be`, `i.ytimg.com/vi/{id}/mqdefault.jpg`) → the listen's Cover Art Archive release (`caa_release_mbid` + `caa_id`, else `release_mbid` → `front-250`; ids must be UUIDs) → iTunes Search API song search (same normalised artist, exact title or a version of it on the played album; 250 px artwork) → MusicBrainz recording search with exact normalised artist + title and score ≥ 90, first release group with a front cover → ♪. Each lookup source is a strategy (`src/core/art/`) tried in order; results are cached per track, and when nothing was found and a source failed, the lookup is retried after 30 s. `art-lookup="off"` / `artLookup: false` disables both searches.
 
 ## Amendments
 

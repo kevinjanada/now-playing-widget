@@ -251,7 +251,7 @@ el?.addEventListener('error', (e) => {
 | `position` | `bottom-right` \| `bottom-left` \| `inline` | `bottom-right` | Float in a corner, or render in normal page flow. On mobile the `bar` is pinned to the bottom of the screen unless `inline`. |
 | `breakpoint` | number (px) | `768` | Below this viewport width the mobile look is used. |
 | `interval` | number (ms) | `30000` | How often to check for a new track. Minimum `10000`. |
-| `art-lookup` | `musicbrainz` \| `off` | `musicbrainz` | When a track has no cover, look it up in MusicBrainz (see [Cover art](#behaviour-and-limitations)). `off` makes no requests besides ListenBrainz. |
+| `art-lookup` | `on` \| `off` | `on` | When a track has no cover, look it up in the iTunes Search API, then MusicBrainz (see [Cover art](#behaviour-and-limitations)). `off` makes no requests besides ListenBrainz. |
 
 React props use camelCase: `username`, `endpoint`, `variant`, `mobileVariant`, `idle`, `position`, `breakpoint`, `interval`, `artLookup` (boolean), plus `onChange`, `onError`, `className` and `style`.
 
@@ -395,7 +395,7 @@ The widget calls ListenBrainz straight from the visitor's browser. Your listens 
 
 ListenBrainz needs no key, so nothing secret is in your page. Your ListenBrainz *user token* belongs in your scrobbler only, never in a website.
 
-To route requests through your own server (for caching, or to keep visitors' browsers from contacting ListenBrainz), set `endpoint` to a proxy that serves the same paths as `https://api.listenbrainz.org/1/`: the widget requests `{endpoint}user/{username}/playing-now` and `{endpoint}user/{username}/listens?count=1`. The proxy must send `access-control-allow-origin` if it's on another origin. Cover art lookups (MusicBrainz, Cover Art Archive, YouTube thumbnails) still go straight from the browser; set `art-lookup="off"` to avoid the MusicBrainz ones.
+To route requests through your own server (for caching, or to keep visitors' browsers from contacting ListenBrainz), set `endpoint` to a proxy that serves the same paths as `https://api.listenbrainz.org/1/`: the widget requests `{endpoint}user/{username}/playing-now` and `{endpoint}user/{username}/listens?count=1`. The proxy must send `access-control-allow-origin` if it's on another origin. Cover art lookups (iTunes Search API, MusicBrainz, Cover Art Archive, YouTube thumbnails) still go straight from the browser; set `art-lookup="off"` to avoid the iTunes and MusicBrainz searches.
 
 ## Behaviour and limitations
 
@@ -407,10 +407,11 @@ To route requests through your own server (for caching, or to keep visitors' bro
 - **Cover art:** ListenBrainz doesn't store cover images, and "playing now" entries carry no release information, so the widget finds a cover itself, in this order:
   1. **YouTube thumbnail** when the scrobbler reports a YouTube / YouTube Music song address (`…/watch?v=…`). This is the exact art the player shows. Playing from a playlist page reports the playlist instead, so this step is skipped.
   2. **The listen's own release** in the [Cover Art Archive](https://coverartarchive.org), once ListenBrainz has matched it to MusicBrainz (usually only for "last played").
-  3. **A MusicBrainz search** for the exact artist and title (case, accents and punctuation ignored; a version such as "Title -Album Ver.-" also counts when its release is named like the album). It prefers the release named like the album, then official non-compilation releases, and uses the first release group that actually has a front cover in the Cover Art Archive (it checks up to 3). About two requests per new song per visitor, cached. Turn it off with `art-lookup="off"`.
-  4. Otherwise a ♪ tile (also used when an image fails to load). Tracks that exist only on YouTube usually end up here.
+  3. **An [iTunes Search API](https://performance-partners.apple.com/search-api) search** for the artist and title. Apple uses the same romanized titles as YouTube Music ("Niji", where MusicBrainz has "虹"). It prefers the song on the album being played, otherwise the first exact title (never a live or remastered version from another album). One request per new song per visitor, cached.
+  4. **A MusicBrainz search**, when iTunes has no match: the exact artist and title (a version such as "Title -Album Ver.-" also counts when its release is named like the album). It prefers the release named like the album, then official non-compilation releases, and uses the first release group that actually has a front cover in the Cover Art Archive (it checks up to 3).
+  5. Otherwise a ♪ tile (also used when an image fails to load). Tracks that exist only on YouTube usually end up here.
 
-  MusicBrainz search is sometimes busy; the widget then shows ♪ and tries again 30 s later. In Node (using `/core` on a server), MusicBrainz rejects requests that don't identify the app, so the lookup finds nothing there; pass `artLookup: false` to skip it.
+  Steps 3 and 4 ignore case, accents and punctuation, so `L'Arc~en~Ciel` matches `L'Arc-en-Ciel`. Turn them off with `art-lookup="off"`. When a service is busy or unreachable and nothing was found, the widget shows ♪ and tries again 30 s later. In Node (using `/core` on a server), MusicBrainz rejects requests that don't identify the app, so only iTunes works there; pass `artLookup: false` to skip both.
 - **Links:** the widget links to the track on your player (e.g. YouTube Music) when the scrobbler reports it. When YouTube Music reports only a playlist or channel page, it links to a YouTube Music search for the song instead. Otherwise it links to your ListenBrainz profile.
 - **Accessibility:** the mobile sheet is a modal dialog (focus is moved in, kept inside, and returned on close; Escape closes it). New tracks are announced politely to screen readers. Animations are turned off when the visitor prefers reduced motion.
 - **Server rendering:** the widget renders in the browser; on the server only the empty `<now-playing>` tag is output.
