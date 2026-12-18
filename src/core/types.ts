@@ -18,8 +18,8 @@ export type NowPlayingOptions = {
   /** Replaces the ListenBrainz API base URL, e.g. a proxy. */
   endpoint?: string;
   /**
-   * When a track has no cover, look it up in MusicBrainz
-   * (exact artist + title match) and use the Cover Art Archive image. Default true.
+   * When a track has no cover, look it up in the iTunes Search API, then MusicBrainz
+   * (exact artist + title match, Cover Art Archive image). Default true.
    */
   artLookup?: boolean;
 };

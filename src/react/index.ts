@@ -31,7 +31,7 @@ export type NowPlayingProps = {
   position?: Position;
   breakpoint?: number;
   interval?: number;
-  /** Look up missing covers in MusicBrainz. Default true. */
+  /** Look up missing covers via the iTunes Search API, then MusicBrainz. Default true. */
   artLookup?: boolean;
   onChange?: (track: Track | null) => void;
   onError?: (err: Error) => void;

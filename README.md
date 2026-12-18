@@ -25,7 +25,7 @@ Paste this into any HTML page and replace the placeholder with your [ListenBrain
 <now-playing username="YOUR_LISTENBRAINZ_USERNAME"></now-playing>
 ```
 
-No API key is needed. A pill appears in the bottom-right corner with your current track, or your last played track when you're not listening.
+No API key is needed. (On a live site, consider pinning the version: `now-playing-widget@0.4/dist/cdn.min.js`.) A pill appears in the bottom-right corner with your current track, or your last played track when you're not listening.
 
 With a bundler, install from npm instead:
 
@@ -90,7 +90,7 @@ Put the element in a layout so it appears on every page. The `<script>` runs in 
 
 ### React
 
-The wrapper component (React 18 and 19). It registers the element in the browser only, so it's safe to render on the server.
+The wrapper component (React 18 and 19). It registers the element in the browser only, so it's safe to render on the server. Prefer it to writing `<now-playing>` in TSX directly: TypeScript doesn't know that tag and reports an error unless you add a JSX type declaration for it yourself.
 
 ```tsx
 import { NowPlaying } from 'now-playing-widget/react';
@@ -235,9 +235,9 @@ el?.addEventListener('error', (e) => {
 | Import | What you get |
 |---|---|
 | `now-playing-widget` | Registers `<now-playing>`, plus everything from `/core`, `defineNowPlaying()` and `OBSERVED_ATTRIBUTES`. |
-| `now-playing-widget/core` | `getNowPlaying()`, `watchNowPlaying()`, the ListenBrainz response parser `parseListenBrainz()`, `NowPlayingError`, types. No DOM, safe on the server. |
-| `now-playing-widget/react` | `NowPlaying` component and `useNowPlaying()` hook. Safe on the server. |
-| `https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js` | Single-file ES module for `<script type="module">`. |
+| `now-playing-widget/core` | `getNowPlaying()`, `watchNowPlaying()`, `NowPlayingError`, the helpers `parseListenBrainz()`, `buildListenBrainzUrls()`, `lookupCoverArt()`, `youtubeThumbnail()`, the constants `LISTENBRAINZ_BASE`, `MIN_INTERVAL`, `DEFAULT_INTERVAL`, `MAX_BACKOFF`, and the types (`Track`, `WatchOptions`, `NowPlayingOptions`, `GetNowPlayingOptions`, `NowPlayingErrorKind`, …). No DOM, safe on the server. |
+| `now-playing-widget/react` | `NowPlaying` component and `useNowPlaying()` hook, with their `NowPlayingProps` and `NowPlayingState` types. Safe on the server. |
+| `https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js` | Single-file ES module for `<script type="module">`. Pin a version (`now-playing-widget@0.4/dist/cdn.min.js`) so a future breaking release doesn't reach your site unannounced. |
 
 ### Attributes
 
@@ -251,7 +251,7 @@ el?.addEventListener('error', (e) => {
 | `position` | `bottom-right` \| `bottom-left` \| `inline` | `bottom-right` | Float in a corner, or render in normal page flow. On mobile the `bar` is pinned to the bottom of the screen unless `inline`. |
 | `breakpoint` | number (px) | `768` | Below this viewport width the mobile look is used. |
 | `interval` | number (ms) | `30000` | How often to check for a new track. Minimum `10000`. |
-| `art-lookup` | `on` \| `off` | `on` | When a track has no cover, look it up in the iTunes Search API, then MusicBrainz (see [Cover art](#behaviour-and-limitations)). `off` makes no requests besides ListenBrainz. |
+| `art-lookup` | `on` \| `off` | `on` | When a track has no cover, look it up in the iTunes Search API, then MusicBrainz (see [Cover art](#behaviour-and-limitations)). `off` skips the iTunes and MusicBrainz searches; YouTube and Cover Art Archive images can still load. |
 
 React props use camelCase: `username`, `endpoint`, `variant`, `mobileVariant`, `idle`, `position`, `breakpoint`, `interval`, `artLookup` (boolean), plus `onChange`, `onError`, `className` and `style`.
 
@@ -291,6 +291,7 @@ const sameShape: TrackShape = {} as Track;
 const track: Track | null = await getNowPlaying({
   username: 'YOUR_LISTENBRAINZ_USERNAME',
   // endpoint: 'https://your-proxy.example.com/',     // optional
+  // artLookup: false,                                // optional, skips the iTunes and MusicBrainz searches
   // signal: abortController.signal,                  // optional
 });
 
@@ -391,7 +392,12 @@ now-playing::part(title) {
 
 ## Privacy and proxies
 
-The widget calls ListenBrainz straight from the visitor's browser. Your listens on ListenBrainz are public anyway; the widget only shows the latest track.
+The widget runs in the visitor's browser and contacts these services directly, so they see the visitor's IP address:
+
+- **ListenBrainz** (`api.listenbrainz.org`): the track data.
+- **Cover art:** YouTube thumbnails (`i.ytimg.com`), the Cover Art Archive (`coverartarchive.org`), the iTunes Search API (`itunes.apple.com`, images from `mzstatic.com`) and MusicBrainz (`musicbrainz.org`). `art-lookup="off"` turns off the iTunes and MusicBrainz searches.
+
+Your listens on ListenBrainz are public anyway; the widget only shows the latest track.
 
 ListenBrainz needs no key, so nothing secret is in your page. Your ListenBrainz *user token* belongs in your scrobbler only, never in a website.
 
@@ -407,7 +413,7 @@ To route requests through your own server (for caching, or to keep visitors' bro
 - **Cover art:** ListenBrainz doesn't store cover images, and "playing now" entries carry no release information, so the widget finds a cover itself, in this order:
   1. **YouTube thumbnail** when the scrobbler reports a YouTube / YouTube Music song address (`…/watch?v=…`). This is the exact art the player shows. Playing from a playlist page reports the playlist instead, so this step is skipped.
   2. **The listen's own release** in the [Cover Art Archive](https://coverartarchive.org), once ListenBrainz has matched it to MusicBrainz (usually only for "last played").
-  3. **An [iTunes Search API](https://performance-partners.apple.com/search-api) search** for the artist and title. Apple uses the same romanized titles as YouTube Music ("Niji", where MusicBrainz has "虹"). It prefers the song on the album being played, otherwise the first exact title (never a live or remastered version from another album). One request per new song per visitor, cached.
+  3. **An [iTunes Search API](https://performance-partners.apple.com/search-api) search** for the artist and title. Apple uses the same romanized titles as YouTube Music ("Niji", where MusicBrainz has "虹"). It prefers the song on the album being played, otherwise the first exact title (never a live or remastered version from another album). One request per new song, cached for as long as the page is open.
   4. **A MusicBrainz search**, when iTunes has no match: the exact artist and title (a version such as "Title -Album Ver.-" also counts when its release is named like the album). It prefers the release named like the album, then official non-compilation releases, and uses the first release group that actually has a front cover in the Cover Art Archive (it checks up to 3).
   5. Otherwise a ♪ tile (also used when an image fails to load). Tracks that exist only on YouTube usually end up here.
 
