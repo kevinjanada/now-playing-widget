@@ -2,13 +2,9 @@ export type Variant = 'pill' | 'card' | 'line';
 export type MobileVariant = 'bar' | 'pill' | 'line';
 export type Position = 'bottom-right' | 'bottom-left' | 'inline';
 export type IdleMode = 'last-played' | 'hide';
-export type Source = 'listenbrainz' | 'lastfm';
 
 export type ElementConfig = {
   username: string;
-  /** Unset means: Last.fm if an API key is given, else ListenBrainz. */
-  source?: Source;
-  apiKey?: string;
   endpoint?: string;
   variant: Variant;
   mobileVariant: MobileVariant;
@@ -16,14 +12,12 @@ export type ElementConfig = {
   position: Position;
   breakpoint: number;
   interval: number;
-  /** ListenBrainz: look up missing covers in MusicBrainz. `art-lookup="off"` disables it. */
+  /** Look up missing covers in MusicBrainz. `art-lookup="off"` disables it. */
   artLookup: boolean;
 };
 
 export const OBSERVED_ATTRIBUTES = [
   'username',
-  'source',
-  'api-key',
   'endpoint',
   'variant',
   'mobile-variant',
@@ -38,7 +32,6 @@ const VARIANTS: readonly Variant[] = ['pill', 'card', 'line'];
 const MOBILE_VARIANTS: readonly MobileVariant[] = ['bar', 'pill', 'line'];
 const POSITIONS: readonly Position[] = ['bottom-right', 'bottom-left', 'inline'];
 const IDLE: readonly IdleMode[] = ['last-played', 'hide'];
-const SOURCES: readonly Source[] = ['listenbrainz', 'lastfm'];
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -55,8 +48,6 @@ export function readConfig(el: Element): ElementConfig {
   const mobileDefault: MobileVariant = variant === 'card' ? 'bar' : variant;
   return {
     username: el.getAttribute('username') ?? '',
-    source: SOURCES.includes(el.getAttribute('source') as Source) ? (el.getAttribute('source') as Source) : undefined,
-    apiKey: el.getAttribute('api-key') || undefined,
     endpoint: el.getAttribute('endpoint') || undefined,
     variant,
     mobileVariant: oneOf(el.getAttribute('mobile-variant'), MOBILE_VARIANTS, mobileDefault),

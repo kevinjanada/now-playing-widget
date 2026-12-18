@@ -1,8 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-
-// Fixture art points at the deployed demo. Set DEMO_BASE (e.g. http://127.0.0.1:4173/) to preview locally.
-const DEPLOYED_BASE = 'https://kevinjanada.github.io/now-playing-widget/';
-const base = process.env.DEMO_BASE;
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 
 if (!existsSync('dist/cdn.min.js')) {
   console.error('dist/cdn.min.js missing: run `pnpm build` first');
@@ -10,12 +6,8 @@ if (!existsSync('dist/cdn.min.js')) {
 }
 rmSync('site', { recursive: true, force: true });
 mkdirSync('site');
+// demo/fixtures/{playing,idle}/user/demo/ hold extensionless files named like the ListenBrainz
+// endpoints (playing-now, listens), so `endpoint="./fixtures/playing/"` works on any static host.
 cpSync('demo', 'site', { recursive: true });
 cpSync('dist/cdn.min.js', 'site/now-playing-widget.js');
-if (base) {
-  for (const f of readdirSync('site/fixtures').filter((n) => n.endsWith('.json'))) {
-    const path = `site/fixtures/${f}`;
-    writeFileSync(path, readFileSync(path, 'utf8').replaceAll(DEPLOYED_BASE, base));
-  }
-}
-console.log(`demo built in site/${base ? ` (art from ${base})` : ''}`);
+console.log('demo built in site/');

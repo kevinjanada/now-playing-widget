@@ -1,0 +1,26 @@
+{
+ "payload": {
+  "count": 1,
+  "listens": [
+   {
+    "listened_at": 1797465600,
+    "track_metadata": {
+     "additional_info": {
+      "submission_client": "Web Scrobbler",
+      "origin_url": "https://music.youtube.com/playlist?list=OLAK5uy_demo"
+     },
+     "artist_name": "Daft Punk",
+     "release_name": "Discovery",
+     "track_name": "Digital Love",
+     "mbid_mapping": {
+      "caa_id": 43702618964,
+      "caa_release_mbid": "6cd30d99-4923-4d5e-8e51-9d87506976f1",
+      "release_mbid": "6cd30d99-4923-4d5e-8e51-9d87506976f1"
+     }
+    },
+    "user_name": "demo"
+   }
+  ],
+  "user_id": "demo"
+ }
+}

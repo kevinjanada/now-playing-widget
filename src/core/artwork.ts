@@ -1,4 +1,4 @@
-/** Cover art for tracks whose source doesn't provide any (ListenBrainz "playing now"). */
+/** Cover art for tracks that ListenBrainz has no cover for (ListenBrainz "playing now"). */
 
 const YT_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com', 'm.youtube.com']);
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;

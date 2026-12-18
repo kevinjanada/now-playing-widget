@@ -17,7 +17,6 @@ describe('parseListenBrainz', () => {
       artUrl: 'https://i.ytimg.com/vi/dX3k_QDnzHE/mqdefault.jpg',
       url: 'https://music.youtube.com/watch?v=dX3k_QDnzHE',
       nowPlaying: true,
-      source: 'listenbrainz',
     });
   });
 
@@ -30,7 +29,6 @@ describe('parseListenBrainz', () => {
       url: 'https://listenbrainz.org/user/rj/',
       nowPlaying: false,
       playedAt: new Date(1797465600 * 1000),
-      source: 'listenbrainz',
     });
   });
 
@@ -111,20 +109,26 @@ describe('parseListenBrainz', () => {
 
 describe('buildListenBrainzUrls', () => {
   it('uses the public API and encodes the username', () => {
-    expect(buildListenBrainzUrls({ username: 'a b/c', source: 'listenbrainz' })).toEqual({
+    expect(buildListenBrainzUrls({ username: 'a b/c' })).toEqual({
       playingNow: 'https://api.listenbrainz.org/1/user/a%20b%2Fc/playing-now',
       listens: 'https://api.listenbrainz.org/1/user/a%20b%2Fc/listens?count=1',
     });
   });
 
   it('endpoint replaces the base, with or without a trailing slash', () => {
-    expect(buildListenBrainzUrls({ username: 'rj', source: 'listenbrainz', endpoint: 'https://proxy.example/lb' }).listens).toBe(
+    expect(buildListenBrainzUrls({ username: 'rj', endpoint: 'https://proxy.example/lb' }).listens).toBe(
       'https://proxy.example/lb/user/rj/listens?count=1',
     );
   });
 
-  it('needs only a username (no key)', () => {
-    expect(() => buildListenBrainzUrls({ username: '', source: 'listenbrainz' })).toThrow(expect.objectContaining({ kind: 'config' }));
+  it('relative endpoint resolves against location', () => {
+    expect(buildListenBrainzUrls({ username: 'rj', endpoint: './fixtures/playing/' }).playingNow).toMatch(
+      /^http.*\/fixtures\/playing\/user\/rj\/playing-now$/,
+    );
+  });
+
+  it('needs a username', () => {
+    expect(() => buildListenBrainzUrls({ username: '' })).toThrow(expect.objectContaining({ kind: 'config' }));
   });
 });
 
@@ -143,16 +147,17 @@ describe('getNowPlaying with ListenBrainz', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('is the default when no api key is given', async () => {
+  it('playing now → one request', async () => {
     respond({ 'playing-now': [200, playingNow] });
     const t = await getNowPlaying({ username: 'rj' });
-    expect(t).toMatchObject({ title: 'Midnight City', nowPlaying: true, source: 'listenbrainz' });
+    expect(t).toMatchObject({ title: 'Midnight City', nowPlaying: true });
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://api.listenbrainz.org/1/user/rj/playing-now');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to the latest listen when nothing is playing', async () => {
     respond({ 'playing-now': [200, playingNowEmpty], listens: [200, listens] });
-    const t = await getNowPlaying({ username: 'rj', source: 'listenbrainz' });
+    const t = await getNowPlaying({ username: 'rj' });
     expect(t).toMatchObject({ title: 'Digital Love', nowPlaying: false });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -170,11 +175,5 @@ describe('getNowPlaying with ListenBrainz', () => {
   it('rate limited (429 HTML) → http error', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 429, json: async () => { throw new SyntaxError('bad json'); } });
     await expect(getNowPlaying({ username: 'rj' })).rejects.toMatchObject({ kind: 'http', code: 429 });
-  });
-
-  it('an api key without a source still means Last.fm', async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ recenttracks: { track: [] } }) });
-    await getNowPlaying({ username: 'rj', apiKey: 'K' });
-    expect(String(fetchMock.mock.calls[0][0])).toContain('ws.audioscrobbler.com');
   });
 });

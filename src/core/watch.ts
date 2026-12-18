@@ -1,5 +1,5 @@
 import { getNowPlaying } from './fetch';
-import { NowPlayingError, resolveSource, type Track, type WatchOptions } from './types';
+import { NowPlayingError, type Track, type WatchOptions } from './types';
 
 export const MIN_INTERVAL = 10_000;
 export const DEFAULT_INTERVAL = 30_000;
@@ -11,7 +11,7 @@ const changeKey = (t: Track | null) =>
   t ? [t.nowPlaying, t.title, t.artist, t.album ?? '', t.playedAt?.getTime() ?? '', t.artUrl ?? ''].join('|') : 'null';
 
 /**
- * Polls ListenBrainz (or Last.fm) and calls `onUpdate` whenever the track, its now-playing state
+ * Polls ListenBrainz and calls `onUpdate` whenever the track, its now-playing state
  * or its cover art changes. The first result is always delivered. Pauses while the page is hidden
  * and backs off on errors. Meant for one widget per page: every call polls on its own.
  * Returns a function that stops watching.
@@ -23,8 +23,6 @@ export function watchNowPlaying(
 ): () => void {
   const fetchOpts: WatchOptions = {
     username: opts.username,
-    source: resolveSource(opts),
-    apiKey: opts.apiKey,
     endpoint: opts.endpoint,
     artLookup: opts.artLookup !== false,
   };

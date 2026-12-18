@@ -76,7 +76,7 @@ export function renderSheet(track: Track, now: Date, animate = false): string {
     `<span part="status" class="status">${track.nowPlaying ? EQ : ''}${esc(statusLabel(track, now))}</span>` +
     artHtml(track) +
     `<span class="names">${titleHtml(track)}${metaHtml(track)}</span>` +
-    (url ? `<a class="via" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="via">via ${track.source === 'lastfm' ? 'Last.fm' : 'ListenBrainz'}</a>` : '') +
+    (url ? `<a class="via" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-focus="via">via ListenBrainz</a>` : '') +
     '<button part="close" type="button" class="close" data-action="close" data-focus="close">Close</button>' +
     '</div>'
   );

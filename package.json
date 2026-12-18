@@ -1,7 +1,7 @@
 {
   "name": "now-playing-widget",
   "version": "0.2.0",
-  "description": "Show what you're listening to (ListenBrainz or Last.fm) on any website: a zero-dependency web component, data core and React bindings.",
+  "description": "Show what you're listening to (ListenBrainz) on any website: a zero-dependency web component, data core and React bindings.",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -11,7 +11,6 @@
   "homepage": "https://kevinjanada.github.io/now-playing-widget/",
   "keywords": [
     "listenbrainz",
-    "lastfm",
     "now-playing",
     "web-component",
     "scrobble",

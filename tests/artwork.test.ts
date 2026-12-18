@@ -250,16 +250,6 @@ describe('getNowPlaying (ListenBrainz) cover art', () => {
     expect(t?.artUrl).toBeUndefined();
   });
 
-  it('Last.fm is untouched: no lookup', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ recenttracks: { track: [{ name: 'T', artist: { '#text': 'A' }, url: 'https://www.last.fm/x', image: [] }] } }),
-    });
-    await getNowPlaying({ username: 'rj', apiKey: 'K' });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
   it('nothing playing and no listens → still one request each, no lookup', async () => {
     route({ 'api.listenbrainz.org/1/user/rj/playing-now': playingNowEmpty, 'api.listenbrainz.org/1/user/rj/listens': { payload: { count: 0, listens: [] } } });
     expect(await getNowPlaying({ username: 'rj' })).toBeNull();

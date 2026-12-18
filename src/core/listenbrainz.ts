@@ -84,7 +84,6 @@ export function parseListenBrainz(json: unknown, nowPlaying: boolean): Track | n
     artist,
     url: trackLink(origin, artist, title, user),
     nowPlaying,
-    source: 'listenbrainz',
   };
   const album = str(meta.release_name);
   if (album) track.album = album;

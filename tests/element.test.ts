@@ -1,18 +1,17 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineNowPlaying } from '../src/element/define';
-import playing from './fixtures/playing.json';
-import idle from './fixtures/idle.json';
+import { IDLE, PLAYING, lbFetch, type Scenario } from './lb';
 
 let fetchMock: ReturnType<typeof vi.fn>;
-let body: unknown;
+let body: Scenario;
 const PLAYED_AT = 1797465600 * 1000;
 
-const ok = () => Promise.resolve({ ok: true, status: 200, json: async () => body });
+const ok = lbFetch(() => body);
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
 function mount(attrs: Record<string, string> = {}) {
   const el = document.createElement('now-playing');
-  for (const [k, v] of Object.entries({ username: 'rj', 'api-key': 'K', ...attrs })) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ username: 'rj', ...attrs })) el.setAttribute(k, v);
   document.body.append(el);
   return el as HTMLElement & { track: unknown };
 }
@@ -23,7 +22,7 @@ beforeAll(() => defineNowPlaying());
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(PLAYED_AT + 59 * 60_000);
-  body = playing;
+  body = PLAYING;
   fetchMock = vi.fn(ok);
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
@@ -65,7 +64,7 @@ describe('<now-playing> desktop', () => {
   });
 
   it('idle="hide" renders nothing when idle', async () => {
-    body = idle;
+    body = IDLE;
     const el = mount({ idle: 'hide' });
     await flush();
     expect($(el, '[part~=container]')).toBeNull();
@@ -94,8 +93,6 @@ describe('<now-playing> desktop', () => {
   it('config error: no fetch, nothing rendered, one error event kind config', async () => {
     const onError = vi.fn();
     const el = document.createElement('now-playing');
-    el.setAttribute('username', 'rj');
-    el.setAttribute('source', 'lastfm');
     el.addEventListener('error', onError);
     document.body.append(el);
     await vi.advanceTimersByTimeAsync(120_000);
@@ -114,13 +111,13 @@ describe('<now-playing> desktop', () => {
   });
 
   it('relative time refreshes every 60s while idle without refetch', async () => {
-    body = idle;
+    body = IDLE;
     const el = mount({ interval: '600000' });
     await flush();
     expect(text($(el, '[part~=container]'))).toContain('59m ago');
     await vi.advanceTimersByTimeAsync(60_000);
     expect(text($(el, '[part~=container]'))).toContain('1h ago');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2); // the one poll: playing-now, then listens
   });
 
   it('disconnect stops watcher; reconnect restarts', async () => {
@@ -139,9 +136,9 @@ describe('<now-playing> desktop', () => {
     await flush();
     el.setAttribute('username', 'other');
     await flush();
-    expect(new URL(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0] as string).searchParams.get('user')).toBe('other');
+    expect(String(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0])).toContain('/user/other/');
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(fetchMock.mock.calls.filter(([u]) => new URL(u as string).searchParams.get('user') === 'rj')).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('/user/rj/'))).toHaveLength(1);
   });
 
   it('cover art that fails to load falls back to the placeholder tile, and stays so', async () => {
@@ -159,7 +156,7 @@ describe('<now-playing> desktop', () => {
   });
 
   it('keyboard focus on the desktop widget survives re-renders', async () => {
-    body = idle;
+    body = IDLE;
     const el = mount({ interval: '600000' });
     await flush();
     ($(el, '[part~=container]') as HTMLElement).focus();
@@ -169,7 +166,7 @@ describe('<now-playing> desktop', () => {
 
   it('does not touch the DOM when nothing visible changed', async () => {
     vi.setSystemTime(PLAYED_AT + 2 * 3_600_000);
-    body = idle;
+    body = IDLE;
     const el = mount({ interval: '600000' });
     await flush();
     const img = $(el, '[part~=art] img');

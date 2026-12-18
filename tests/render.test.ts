@@ -9,9 +9,8 @@ const playing: Track = {
   artist: 'M83',
   album: "Hurry Up, We're Dreaming",
   artUrl: 'https://img.example/abc.jpg',
-  url: 'https://www.last.fm/music/M83/_/Midnight+City',
+  url: 'https://music.youtube.com/watch?v=dX3k_QDnzHE',
   nowPlaying: true,
-  source: 'lastfm',
 };
 const idle: Track = { ...playing, nowPlaying: false, playedAt: new Date(now.getTime() - 2 * 3_600_000) };
 
@@ -100,9 +99,10 @@ describe('renderTrigger', () => {
 });
 
 describe('renderSheet', () => {
-  it('credits the source the data came from', () => {
-    expect(text(dom(renderSheet(playing, now)).querySelector('a.via'))).toBe('via Last.fm');
-    expect(text(dom(renderSheet({ ...playing, source: 'listenbrainz' }, now)).querySelector('a.via'))).toBe('via ListenBrainz');
+  it('credits ListenBrainz, linking to the track', () => {
+    const via = dom(renderSheet(playing, now)).querySelector('a.via');
+    expect(text(via)).toBe('via ListenBrainz');
+    expect(via?.getAttribute('href')).toBe(playing.url);
   });
 });
 
