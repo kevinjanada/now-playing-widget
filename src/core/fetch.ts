@@ -1,8 +1,8 @@
-import { lookupCoverArt } from './artwork';
+import { lookupCoverArt } from './art/lookup';
 import { buildListenBrainzUrls, parseListenBrainz } from './listenbrainz';
 import { NowPlayingError, type GetNowPlayingOptions, type Track } from './types';
+import { isAbort } from './util';
 
-const isAbort = (e: unknown) => e instanceof Error && e.name === 'AbortError';
 const hasErrorField = (json: unknown) => typeof json === 'object' && json !== null && 'error' in json;
 
 /** GETs JSON. Service error bodies are returned for the parser; other failures throw NowPlayingError. */
