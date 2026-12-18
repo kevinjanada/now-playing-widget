@@ -455,7 +455,7 @@ export default {
   4. Otherwise a ♪ tile (also used when an image fails to load). Tracks that exist only on YouTube usually end up here.
 
   MusicBrainz search is sometimes busy; the widget then shows ♪ and tries again 30 s later. In Node (using `/core` on a server), MusicBrainz rejects requests that don't identify the app, so the lookup finds nothing there; pass `artLookup: false` to skip it.
-- **Links:** with ListenBrainz, the widget links to the track on your player (e.g. YouTube Music) when the scrobbler reports it, otherwise to your ListenBrainz profile. With Last.fm, it links to the Last.fm track page.
+- **Links:** with ListenBrainz, the widget links to the track on your player (e.g. YouTube Music) when the scrobbler reports it. When YouTube Music reports only a playlist or channel page, it links to a YouTube Music search for the song instead. Otherwise it links to your ListenBrainz profile. With Last.fm, it links to the Last.fm track page.
 - **Accessibility:** the mobile sheet is a modal dialog (focus is moved in, kept inside, and returned on close; Escape closes it). New tracks are announced politely to screen readers. Animations are turned off when the visitor prefers reduced motion.
 - **Server rendering:** the widget renders in the browser; on the server only the empty `<now-playing>` tag is output.
 

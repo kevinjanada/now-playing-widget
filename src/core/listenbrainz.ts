@@ -29,6 +29,18 @@ function coverArt(meta: Obj): string | undefined {
   return UUID.test(release) ? `https://coverartarchive.org/release/${release}/front-250` : undefined;
 }
 
+/**
+ * Where a click should go. Web Scrobbler reports the page the player was on, which on
+ * YouTube Music is often a playlist or channel page: link those to a search for the song.
+ */
+function trackLink(origin: string, artist: string, title: string, user: string): string {
+  if (!origin || !isHttpUrl(origin)) return `https://listenbrainz.org/user/${encodeURIComponent(user)}/`;
+  if (new URL(origin).hostname === 'music.youtube.com' && !youtubeThumbnail(origin)) {
+    return `https://music.youtube.com/search?q=${encodeURIComponent(`${artist} ${title}`.trim())}`;
+  }
+  return origin;
+}
+
 /** Builds the two ListenBrainz request URLs. Throws NowPlayingError('config') on bad options. */
 export function buildListenBrainzUrls(opts: NowPlayingOptions): { playingNow: string; listens: string } {
   if (!opts.username) throw new NowPlayingError('config', 'now-playing: `username` is required');
@@ -65,10 +77,12 @@ export function parseListenBrainz(json: unknown, nowPlaying: boolean): Track | n
   const user = str(listen.user_name) || str(payload.user_id);
   const origin = str(info.origin_url);
 
+  const title = str(meta.track_name);
+  const artist = str(meta.artist_name);
   const track: Track = {
-    title: str(meta.track_name),
-    artist: str(meta.artist_name),
-    url: origin && isHttpUrl(origin) ? origin : `https://listenbrainz.org/user/${encodeURIComponent(user)}/`,
+    title,
+    artist,
+    url: trackLink(origin, artist, title, user),
     nowPlaying,
     source: 'listenbrainz',
   };

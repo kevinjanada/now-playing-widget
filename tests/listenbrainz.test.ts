@@ -63,6 +63,39 @@ describe('parseListenBrainz', () => {
     expect(parseListenBrainz(clone, true)!.url).toBe('https://listenbrainz.org/user/rj/');
   });
 
+  describe('link', () => {
+    type Clone = { payload: { listens: Array<{ track_metadata: Record<string, unknown> & { additional_info: Record<string, unknown> } }> } };
+    const withOrigin = (origin: string, meta: Record<string, string> = {}): Clone => {
+      const clone = structuredClone(playingNow) as Clone;
+      Object.assign(clone.payload.listens[0].track_metadata, meta);
+      clone.payload.listens[0].track_metadata.additional_info.origin_url = origin;
+      return clone;
+    };
+
+    it('a YouTube Music playlist page → YouTube Music search for the song', () => {
+      const t = parseListenBrainz(withOrigin('https://music.youtube.com/playlist?list=OLAK5uy_x'), true)!;
+      expect(t.url).toBe('https://music.youtube.com/search?q=M83%20Midnight%20City');
+    });
+
+    it('a YouTube Music channel page → search, with the query URL-encoded', () => {
+      const t = parseListenBrainz(
+        withOrigin('https://music.youtube.com/@LArc-en-Ciel', { artist_name: "L'Arc~en~Ciel", track_name: 'New World & more' }),
+        true,
+      )!;
+      expect(t.url).toBe("https://music.youtube.com/search?q=L'Arc~en~Ciel%20New%20World%20%26%20more");
+    });
+
+    it('a watch link stays a direct link to the song', () => {
+      const t = parseListenBrainz(withOrigin('https://music.youtube.com/watch?v=dX3k_QDnzHE&list=OLAK5uy_x'), true)!;
+      expect(t.url).toBe('https://music.youtube.com/watch?v=dX3k_QDnzHE&list=OLAK5uy_x');
+    });
+
+    it('a page on another player is kept as is', () => {
+      const t = parseListenBrainz(withOrigin('https://open.spotify.com/album/abc'), true)!;
+      expect(t.url).toBe('https://open.spotify.com/album/abc');
+    });
+  });
+
   it('ListenBrainz error object → NowPlayingError listenbrainz with code', () => {
     expect(() => parseListenBrainz(notFound, false)).toThrow(
       expect.objectContaining({ kind: 'listenbrainz', code: 404, message: 'Cannot find user: rj' }),
