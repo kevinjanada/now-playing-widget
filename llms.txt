@@ -5,6 +5,16 @@
 Install: `npm install now-playing-widget` or `<script type="module" src="https://cdn.jsdelivr.net/npm/now-playing-widget/dist/cdn.min.js"></script>`.
 Minimal usage: `<now-playing username="YOUR_LISTENBRAINZ_USERNAME"></now-playing>`.
 
+## Quick reference
+
+- By default the widget FLOATS in the bottom-right corner (`position="bottom-right"`). To render it in page flow (e.g. inside a footer), set `position="inline"`.
+- Attributes (default in brackets): `username` (required), `endpoint` [`https://api.listenbrainz.org/1/`], `variant` `pill|card|line` [`pill`], `mobile-variant` `bar|pill|line` [same as `variant`, `card` → `bar`], `idle` `last-played|hide` [`last-played`], `position` `bottom-right|bottom-left|inline` [`bottom-right`], `breakpoint` px [`768`], `interval` ms [`30000`, minimum `10000`], `art-lookup` `on|off` [`on`].
+- React: `import { NowPlaying, useNowPlaying } from 'now-playing-widget/react'`. Props are camelCase (`mobileVariant`, `artLookup` boolean) plus `onChange`, `onError`, `className`, `style`. In Next.js App Router use it from a `'use client'` component. Prefer the wrapper over a raw `<now-playing>` in TSX (no JSX types for the tag).
+- No DOM: `import { getNowPlaying, watchNowPlaying } from 'now-playing-widget/core'`.
+- Events on the element: `change` (detail `Track | null`, bubbles), `error` (detail `NowPlayingError`, does not bubble).
+- Hosts contacted from the visitor's browser: api.listenbrainz.org; for cover art i.ytimg.com, coverartarchive.org, itunes.apple.com / mzstatic.com, musicbrainz.org (`art-lookup="off"` skips iTunes and MusicBrainz).
+- Data comes from ListenBrainz only; the user's music player must scrobble to ListenBrainz (e.g. Web Scrobbler for YouTube Music).
+
 ## Docs
 
 - [Quick start](https://github.com/kevinjanada/now-playing-widget/blob/main/README.md#quick-start): copy-paste HTML snippet

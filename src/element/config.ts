@@ -12,7 +12,7 @@ export type ElementConfig = {
   position: Position;
   breakpoint: number;
   interval: number;
-  /** Look up missing covers in MusicBrainz. `art-lookup="off"` disables it. */
+  /** Look up missing covers via the iTunes Search API, then MusicBrainz. `art-lookup="off"` disables it. */
   artLookup: boolean;
 };
 
