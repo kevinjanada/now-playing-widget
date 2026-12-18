@@ -1,31 +1,29 @@
 import { createElement, useEffect, useRef, useState, version, type CSSProperties, type ReactElement } from 'react';
 import { watchNowPlaying } from '../core/watch';
 import type { Track, WatchOptions } from '../core/types';
-import type { IdleMode, MobileVariant, Position, Source, Variant } from '../element/config';
+import type { IdleMode, MobileVariant, Position, Variant } from '../element/config';
 
 export type NowPlayingState = { track: Track | null; error: Error | null; loading: boolean };
 
-/** Polls Last.fm for the user's current track. Safe to import on the server. */
+/** Polls ListenBrainz for the user's current track. Safe to import on the server. */
 export function useNowPlaying(opts: WatchOptions): NowPlayingState {
-  const { username, source, apiKey, endpoint, interval, artLookup } = opts;
+  const { username, endpoint, interval, artLookup } = opts;
   const [state, setState] = useState<NowPlayingState>({ track: null, error: null, loading: true });
 
   useEffect(() => {
     setState((s) => (s.loading && !s.track && !s.error ? s : { track: null, error: null, loading: true }));
     return watchNowPlaying(
-      { username, source, apiKey, endpoint, interval, artLookup },
+      { username, endpoint, interval, artLookup },
       (track) => setState({ track, error: null, loading: false }),
       (error) => setState((s) => ({ ...s, error, loading: false })),
     );
-  }, [username, source, apiKey, endpoint, interval, artLookup]);
+  }, [username, endpoint, interval, artLookup]);
 
   return state;
 }
 
 export type NowPlayingProps = {
   username: string;
-  source?: Source;
-  apiKey?: string;
   endpoint?: string;
   variant?: Variant;
   mobileVariant?: MobileVariant;
@@ -33,7 +31,7 @@ export type NowPlayingProps = {
   position?: Position;
   breakpoint?: number;
   interval?: number;
-  /** ListenBrainz: look up missing covers in MusicBrainz. Default true. */
+  /** Look up missing covers in MusicBrainz. Default true. */
   artLookup?: boolean;
   onChange?: (track: Track | null) => void;
   onError?: (err: Error) => void;
@@ -43,8 +41,6 @@ export type NowPlayingProps = {
 
 const ATTRS = {
   username: 'username',
-  source: 'source',
-  apiKey: 'api-key',
   endpoint: 'endpoint',
   variant: 'variant',
   mobileVariant: 'mobile-variant',

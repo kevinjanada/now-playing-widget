@@ -43,10 +43,25 @@ describe('lookupCoverArt (MusicBrainz → Cover Art Archive)', () => {
     status: 'Official',
     'release-group': { id: rg, 'primary-type': 'Album', ...extra },
   });
-  const mb = (recordings: unknown[]) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ recordings }) });
+  let noCover: Set<string>;
+  let caaStatus: number;
+  const mb = (recordings: unknown[]) =>
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = new URL(url);
+      if (u.host === 'coverartarchive.org') {
+        const rg = u.pathname.split('/')[2];
+        if (caaStatus !== 200) return { ok: false, status: caaStatus, json: async () => ({}) };
+        if (noCover.has(rg)) return { ok: false, status: 404, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => ({ images: [{ front: true, thumbnails: { '250': 'x' } }] }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ recordings }) };
+    });
+  const mbCalls = () => fetchMock.mock.calls.filter(([u]) => new URL(u as string).host === 'musicbrainz.org').length;
 
   beforeEach(() => {
     clearCoverArtCache();
+    noCover = new Set();
+    caaStatus = 200;
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -108,17 +123,64 @@ describe('lookupCoverArt (MusicBrainz → Cover Art Archive)', () => {
     mb([]);
     await lookupCoverArt('Nobody', 'Nothing');
     await lookupCoverArt('Nobody', 'Nothing');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(mbCalls()).toBe(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3); // + one Cover Art Archive check for the hit
   });
 
-  it('MusicBrainz errors (503, network) → undefined, retried only after a minute', async () => {
+  it('skips release groups that have no front cover in the Cover Art Archive', async () => {
+    noCover.add(RG);
+    mb([recording('GOOD LUCK MY WAY', "L'Arc~en~Ciel", 100, [release('GOOD LUCK MY WAY', RG, { 'primary-type': 'Single' }), release('Best Of', RG2)])]);
+    expect(await lookupCoverArt("L'Arc~en~Ciel", 'GOOD LUCK MY WAY')).toBe(`https://coverartarchive.org/release-group/${RG2}/front-250`);
+    const probe = fetchMock.mock.calls.map(([u]) => u as string).find((u) => u.includes(RG2) && u.startsWith('https://coverartarchive.org'));
+    expect(probe).toBe(`https://coverartarchive.org/release-group/${RG2}`);
+  });
+
+  it('no candidate has a cover → undefined, cached', async () => {
+    noCover.add(RG);
+    mb([recording('Midnight City', 'M83', 100, [release('x', RG)])]);
+    expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+    await lookupCoverArt('M83', 'Midnight City');
+    expect(mbCalls()).toBe(1);
+  });
+
+  it('a version-suffixed title counts when its release is named like the album', async () => {
+    const recs = [
+      recording('GOOD LUCK MY WAY', "L'Arc~en~Ciel", 100, [release('GOOD LUCK MY WAY', RG, { 'primary-type': 'Single' })]),
+      recording('GOOD LUCK MY WAY -BUTTERFLY Ver.-', "L'Arc~en~Ciel", 91, [release('BUTTERFLY', RG2)]),
+    ];
+    mb(recs);
+    expect(await lookupCoverArt("L'Arc~en~Ciel", 'GOOD LUCK MY WAY', 'BUTTERFLY')).toContain(RG2);
+    clearCoverArtCache();
+    mb([recording('Midnight City (Remix)', 'M83', 100, [release('Remixes', RG2)])]);
+    expect(await lookupCoverArt('M83', 'Midnight City', 'Hurry Up')).toBeUndefined();
+  });
+
+  it('Cover Art Archive errors → undefined, retried after 30 s like MusicBrainz errors', async () => {
+    vi.useFakeTimers();
+    try {
+      caaStatus = 503;
+      mb([recording('Midnight City', 'M83', 100, [release('x', RG)])]);
+      expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+      caaStatus = 200;
+      expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
+      vi.advanceTimersByTime(31_000);
+      expect(await lookupCoverArt('M83', 'Midnight City')).toContain(RG);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('MusicBrainz errors (503, network) → undefined, retried only after 30 s', async () => {
     vi.useFakeTimers();
     try {
       fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
       expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
       await lookupCoverArt('M83', 'Midnight City');
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(61_000);
+      vi.advanceTimersByTime(29_000);
+      await lookupCoverArt('M83', 'Midnight City');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(2_000);
       fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
       expect(await lookupCoverArt('M83', 'Midnight City')).toBeUndefined();
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -141,6 +203,7 @@ describe('getNowPlaying (ListenBrainz) cover art', () => {
   const route = (byHost: Record<string, unknown>) =>
     fetchMock.mockImplementation(async (url: string) => {
       const u = new URL(url);
+      if (u.host === 'coverartarchive.org') return { ok: true, status: 200, json: async () => ({ images: [{ front: true }] }) };
       const body = byHost[u.host + u.pathname] ?? byHost[u.host];
       return { ok: true, status: 200, json: async () => body };
     });
@@ -185,16 +248,6 @@ describe('getNowPlaying (ListenBrainz) cover art', () => {
     const t = await getNowPlaying({ username: 'rj' });
     expect(t).toMatchObject({ title: 'Midnight City', nowPlaying: true });
     expect(t?.artUrl).toBeUndefined();
-  });
-
-  it('Last.fm is untouched: no lookup', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ recenttracks: { track: [{ name: 'T', artist: { '#text': 'A' }, url: 'https://www.last.fm/x', image: [] }] } }),
-    });
-    await getNowPlaying({ username: 'rj', apiKey: 'K' });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('nothing playing and no listens → still one request each, no lookup', async () => {

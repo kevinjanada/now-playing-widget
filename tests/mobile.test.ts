@@ -1,14 +1,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineNowPlaying } from '../src/element/define';
-import playing from './fixtures/playing.json';
-import idle from './fixtures/idle.json';
+import { IDLE, PLAYING, lbFetch, type Scenario } from './lb';
 
 let fetchMock: ReturnType<typeof vi.fn>;
-let body: unknown;
+let body: Scenario;
 let mobile = true;
 const listeners = new Set<() => void>();
 
-const ok = () => Promise.resolve({ ok: true, status: 200, json: async () => body });
+const ok = lbFetch(() => body);
 const flush = () => vi.advanceTimersByTimeAsync(0);
 function setMobile(v: boolean) {
   mobile = v;
@@ -17,7 +16,7 @@ function setMobile(v: boolean) {
 
 function mount(attrs: Record<string, string> = {}) {
   const el = document.createElement('now-playing');
-  for (const [k, v] of Object.entries({ username: 'rj', 'api-key': 'K', ...attrs })) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ username: 'rj', ...attrs })) el.setAttribute(k, v);
   document.body.append(el);
   return el;
 }
@@ -39,7 +38,7 @@ async function openSheet(attrs: Record<string, string> = {}) {
 beforeAll(() => defineNowPlaying());
 beforeEach(() => {
   vi.useFakeTimers();
-  body = playing;
+  body = PLAYING;
   mobile = true;
   listeners.clear();
   fetchMock = vi.fn(ok);
@@ -106,20 +105,20 @@ describe('<now-playing> mobile', () => {
     expect(trigger.classList.contains('hidden-by-sheet')).toBe(true);
   });
 
-  it('sheet shows big title, "artist · album", status label, via Last.fm link', async () => {
+  it('sheet shows big title, "artist · album", status label, via ListenBrainz link to the song', async () => {
     const el = await openSheet();
     const sheet = $(el, '[part~=sheet]')!;
     expect(text(sheet.querySelector('[part~=title]'))).toBe('Midnight City');
     expect(text(sheet.querySelector('.meta'))).toBe("M83 · Hurry Up, We're Dreaming");
     expect(text(sheet.querySelector('[part~=status]'))).toBe('Now playing');
     const via = sheet.querySelector('a.via')!;
-    expect(text(via)).toBe('via Last.fm');
-    expect(via.getAttribute('href')).toBe('https://www.last.fm/music/M83/_/Midnight+City');
+    expect(text(via)).toBe('via ListenBrainz');
+    expect(via.getAttribute('href')).toBe('https://music.youtube.com/watch?v=dX3k_QDnzHE');
     expect(sheet.querySelector('[part~=art]')).not.toBeNull();
   });
 
   it('idle sheet shows "Last played · …"', async () => {
-    body = idle;
+    body = IDLE;
     const el = await openSheet();
     expect(text($(el, '[part~=sheet] [part~=status]'))).toMatch(/^Last played · /);
   });
@@ -168,7 +167,7 @@ describe('<now-playing> mobile', () => {
 
   it('re-render while open keeps focus on close button', async () => {
     const el = await openSheet();
-    body = idle;
+    body = IDLE;
     await vi.advanceTimersByTimeAsync(30_000);
     expect(text($(el, '[part~=sheet] [part~=title]'))).toBe('Digital Love');
     expect(active(el)).toBe($(el, '[part~=close]'));
@@ -177,7 +176,7 @@ describe('<now-playing> mobile', () => {
   it('slide-in animation plays on open only, not on later re-renders', async () => {
     const el = await openSheet();
     expect($(el, '[part~=sheet]')!.classList.contains('anim')).toBe(true);
-    body = idle;
+    body = IDLE;
     await vi.advanceTimersByTimeAsync(30_000);
     expect($(el, '[part~=sheet]')!.classList.contains('anim')).toBe(false);
   });
@@ -193,10 +192,10 @@ describe('<now-playing> mobile', () => {
 
   it('track becoming hidden closes the sheet', async () => {
     const el = await openSheet({ idle: 'hide' });
-    body = idle;
+    body = IDLE;
     await vi.advanceTimersByTimeAsync(30_000);
     expect($(el, '[part~=sheet]')).toBeNull();
-    body = playing;
+    body = PLAYING;
     await vi.advanceTimersByTimeAsync(30_000);
     expect($(el, '[part~=sheet]')).toBeNull();
   });

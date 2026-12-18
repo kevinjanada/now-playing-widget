@@ -1,16 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchNowPlaying } from '../src/core/watch';
 import type { Track, WatchOptions } from '../src/core/types';
-import playing from './fixtures/playing.json';
-import idle from './fixtures/idle.json';
-import empty from './fixtures/empty.json';
+import { EMPTY, IDLE, PLAYING, lbFetch, type Scenario } from './lb';
 
-const opts = { username: 'rj', apiKey: 'K' };
+const opts = { username: 'rj' };
 let fetchMock: ReturnType<typeof vi.fn>;
-let body: unknown;
+let body: Scenario;
 const stops: Array<() => void> = [];
 
-const ok = () => Promise.resolve({ ok: true, status: 200, json: async () => body });
+const ok = lbFetch(() => body);
 const fail = () => Promise.reject(new TypeError('Failed to fetch'));
 
 function watch(o: Partial<WatchOptions> = {}, onUpdate = vi.fn(), onError = vi.fn()) {
@@ -26,7 +24,7 @@ function setHidden(hidden: boolean) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  body = playing;
+  body = PLAYING;
   fetchMock = vi.fn(ok);
   vi.stubGlobal('fetch', fetchMock);
   setHidden(false);
@@ -71,24 +69,26 @@ describe('watchNowPlaying', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(onUpdate).toHaveBeenCalledTimes(1);
     expect((onUpdate.mock.calls[0][0] as Track).title).toBe('Midnight City');
-    body = idle;
+    body = IDLE;
     await vi.advanceTimersByTimeAsync(30_000);
     expect(onUpdate).toHaveBeenCalledTimes(2);
     expect((onUpdate.mock.calls[1][0] as Track).nowPlaying).toBe(false);
   });
 
   it('delivers the same track again when its cover art arrives on a later poll', async () => {
-    const noArt = JSON.parse(JSON.stringify(playing));
-    for (const img of noArt.recenttracks.track[0].image) img['#text'] = '';
+    const noArt = JSON.parse(JSON.stringify(PLAYING));
+    const info = noArt.playingNow.payload.listens[0].track_metadata.additional_info;
+    delete info.origin_url;
+    delete info.release_mbid;
     body = noArt;
-    const { onUpdate } = watch();
+    const { onUpdate } = watch({ artLookup: false });
     await flush();
     expect(onUpdate).toHaveBeenCalledTimes(1);
     expect((onUpdate.mock.calls[0][0] as Track).artUrl).toBeUndefined();
-    body = playing;
+    body = PLAYING;
     await vi.advanceTimersByTimeAsync(30_000);
     expect(onUpdate).toHaveBeenCalledTimes(2);
-    expect((onUpdate.mock.calls[1][0] as Track).artUrl).toMatch(/^https:\/\/lastfm/);
+    expect((onUpdate.mock.calls[1][0] as Track).artUrl).toBe('https://i.ytimg.com/vi/dX3k_QDnzHE/mqdefault.jpg');
   });
 
   it('delivers the track again on recovery after an error, even if unchanged', async () => {
@@ -103,7 +103,7 @@ describe('watchNowPlaying', () => {
   });
 
   it('delivers initial null for empty history', async () => {
-    body = empty;
+    body = EMPTY;
     const { onUpdate } = watch();
     await flush();
     expect(onUpdate).toHaveBeenCalledWith(null);
@@ -207,7 +207,7 @@ describe('watchNowPlaying', () => {
   it('config error is reported once and does not poll', async () => {
     const onUpdate = vi.fn();
     const onError = vi.fn();
-    stops.push(watchNowPlaying({ username: 'rj', source: 'lastfm' }, onUpdate, onError));
+    stops.push(watchNowPlaying({ username: '' }, onUpdate, onError));
     await vi.advanceTimersByTimeAsync(120_000);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: 'config' }));

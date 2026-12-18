@@ -9,10 +9,8 @@ function el(attrs: Record<string, string>) {
 
 describe('readConfig', () => {
   it('defaults', () => {
-    expect(readConfig(el({ username: 'rj', 'api-key': 'K' }))).toEqual({
+    expect(readConfig(el({ username: 'rj' }))).toEqual({
       username: 'rj',
-      source: undefined,
-      apiKey: 'K',
       endpoint: undefined,
       variant: 'pill',
       mobileVariant: 'pill',
@@ -22,12 +20,6 @@ describe('readConfig', () => {
       interval: 30000,
       artLookup: true,
     });
-  });
-
-  it('reads source and ignores junk', () => {
-    expect(readConfig(el({ source: 'listenbrainz' })).source).toBe('listenbrainz');
-    expect(readConfig(el({ source: 'lastfm' })).source).toBe('lastfm');
-    expect(readConfig(el({ source: 'spotify' })).source).toBeUndefined();
   });
 
   it('art-lookup: on unless "off"', () => {
@@ -55,9 +47,8 @@ describe('readConfig', () => {
   });
 
   it('parses numbers and endpoint', () => {
-    expect(readConfig(el({ username: 'rj', endpoint: '/lfm', breakpoint: '600', interval: '60000' }))).toMatchObject({
-      endpoint: '/lfm',
-      apiKey: undefined,
+    expect(readConfig(el({ username: 'rj', endpoint: '/lb', breakpoint: '600', interval: '60000' }))).toMatchObject({
+      endpoint: '/lb',
       breakpoint: 600,
       interval: 60000,
     });

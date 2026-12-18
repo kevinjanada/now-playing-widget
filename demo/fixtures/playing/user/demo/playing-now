@@ -1,0 +1,22 @@
+{
+ "payload": {
+  "count": 1,
+  "listens": [
+   {
+    "track_metadata": {
+     "additional_info": {
+      "submission_client": "Web Scrobbler",
+      "origin_url": "https://music.youtube.com/watch?v=dX3k_QDnzHE"
+     },
+     "artist_name": "M83",
+     "release_name": "Hurry Up, We're Dreaming",
+     "track_name": "Midnight City"
+    },
+    "user_name": "demo",
+    "playing_now": true
+   }
+  ],
+  "playing_now": true,
+  "user_id": "demo"
+ }
+}
